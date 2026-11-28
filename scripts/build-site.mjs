@@ -296,7 +296,7 @@ ${site.cloudflareAnalyticsToken ? `<h2>Visit counts</h2><p>We count visits with 
 <li><strong>Your email on a report</strong>: your consent, Art. 6(1)(a), which you can withdraw at any time.</li>
 </ul>
 <h2>Services that handle data for us</h2><ul>
-<li><strong>Supabase</strong> (Supabase, Inc.): our database and sign-in service. It stores accounts, synced progress, Top list scores and feedback${op.dataRegion ? ` in ${esc(op.dataRegion)}` : ''}. Its staff in the United States may access data for support; this is covered by the EU Standard Contractual Clauses in its data processing agreement.</li>
+<li><strong>Supabase</strong> (Supabase Pte. Ltd., Singapore): our database and sign-in service. It stores accounts, synced progress, Top list scores and feedback${op.dataRegion ? ` in ${esc(op.dataRegion)}` : ''}. Its staff outside the EU (for example in the United States) may access data for support; this is covered by the EU Standard Contractual Clauses in its data processing agreement, which is part of its terms of service.</li>
 <li><strong>Google</strong> (Google LLC, USA): only if you choose Sign in with Google, and for your profile picture. Certified under the EU–US Data Privacy Framework.</li>
 <li><strong>GitHub Pages</strong> (GitHub, Inc., a Microsoft company, USA): hosts this website and app; like any web server it briefly processes your IP address to deliver the pages. Certified under the EU–US Data Privacy Framework.</li>
 ${site.cloudflareAnalyticsToken ? '<li><strong>Cloudflare</strong> (Cloudflare, Inc., USA): cookie-free visit counts, only with your permission. Certified under the EU–US Data Privacy Framework.</li>' : ''}
