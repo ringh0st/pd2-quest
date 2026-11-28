@@ -31,6 +31,7 @@ const contactHtml = () => (op.email ? `<a href="mailto:${esc(op.email)}">${esc(o
 const operatorHtml = () => (op.name
   ? `<p>${esc(site.name)} is made and run by <strong>${esc(op.name)}</strong>${op.tradingName ? `, trading as ${esc(op.tradingName)}` : ''}${op.country ? ` (${esc(op.country)})` : ''}, who decides how your data is used (the “controller”).${op.email ? ` Contact: <a href="mailto:${esc(op.email)}">${esc(op.email)}</a>.` : ''}</p>`
   : `<p>${esc(site.name)} is run by ${esc(site.studio)}${op.country ? ` (${esc(op.country)})` : ''}. Contact us through the app: Me → Contact us.</p>`);
+const guideOf = (exam) => (exam.resources ?? []).find((r) => r.section === 'all' && /exam guide/i.test(r.title)) ?? null;
 const SAMPLE_EVERY = 10; // publish about 1 in 10 questions; the full bank stays in the app
 
 const EXAMS = ['pd1', 'pd2', 'pab', 'js'];
@@ -168,12 +169,12 @@ for (const examId of EXAMS) {
     add(secPath, page({
       path: secPath,
       title: `${s.data.title}: ${meta.title} exam section`,
-      description: clip(s.data.summary || `${s.data.title} for the ${meta.title} exam: official objectives, ${lessons.length} lessons, key terms and practice questions.`),
+      description: clip(s.data.summary || `${s.data.title} for the ${meta.title} exam: what it asks, ${lessons.length} lessons, key terms and practice questions.`),
       crumbs: [{ name: 'Study guides', path: 'guides/' }, { name: meta.title, path: examPath }],
       cta: appLink(`/go/${examId}/app/world/${s.id}`),
       body: `<h1>${esc(s.data.title)}</h1>
 <p class="lead">${s.official.weight ? `${s.official.weight}% of the ${esc(meta.title)} exam. ` : ''}${inline(s.data.summary || '')}</p>
-${s.official.objectives?.length ? `<h2>Official objectives</h2><ul>${s.official.objectives.map((o) => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}
+${s.official.objectives?.length ? `<h2>What the exam asks here</h2><ul>${s.official.objectives.map((o) => `<li>${esc(o)}</li>`).join('')}</ul><p class="note">The exam objectives in our own words.${guideOf(exam) ? ` The official wording is in <a href="${esc(guideOf(exam).url)}">Salesforce’s exam guide</a>.` : ''}</p>` : ''}
 <h2>Lessons</h2><ul class="links">${lessons.map((l) => `<li><a href="${esc(url(`${secPath}${l.slug}/`))}">${inline(l.title)}</a></li>`).join('')}</ul>
 <h2>More for this section</h2><ul class="links"><li><a href="${esc(url(`${secPath}glossary/`))}">Key terms in plain words</a></li><li><a href="${esc(url(`${secPath}practice-questions/`))}">Practice questions with answers</a></li></ul>`,
     }));

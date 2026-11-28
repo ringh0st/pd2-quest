@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import { savedRunIds } from '../state/runSession.js';
 import { motion } from 'motion/react';
 import { useStore } from '../state/store.js';
-import { sectionById, themeOf } from '../data/index.js';
+import { sectionById, themeOf, examGuide } from '../data/index.js';
 import { isLevelOpen, isWorldOpen, worldStars } from '../game/worlds.js';
 import { worldLevels, routeForLevel } from '../state/gameSelectors.js';
 import { sectionMastery } from '../engine/mastery.js';
@@ -149,8 +149,11 @@ export function World({ id }) {
 
       {sec.objectives?.length > 0 && (
         <details className="card disclosure">
-          <summary><Icon name="checklist" /> <span className="grow">Official exam objectives</span> <Icon name="down" className="disclosure-chev" /></summary>
+          <summary><Icon name="checklist" /> <span className="grow">What the exam asks here</span> <Icon name="down" className="disclosure-chev" /></summary>
           <ul className="small" style={{ marginBottom: 0 }}>{sec.objectives.map((o) => <li key={o}>{o}</li>)}</ul>
+          <p className="small muted" style={{ marginBottom: 0 }}>
+            The exam objectives in our own words.{examGuide && <> The official wording is in <a href={examGuide.url} target="_blank" rel="noreferrer">Salesforce’s exam guide</a>.</>}
+          </p>
         </details>
       )}
     </main>

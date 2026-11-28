@@ -14,6 +14,8 @@ const files = Object.fromEntries(ORDER.map((id, i) => [`./${id}.json`, sectionFi
 const SHORT = { fund: 'Fundamentals', auto: 'Automation', ui: 'User Interface', test: 'Testing', perf: 'Performance' };
 
 export { exam };
+/** The official exam guide (the 'all sections' guide in exam.json resources), linked wherever we summarise its objectives. */
+export const examGuide = (exam.resources ?? []).find((r) => r.section === 'all' && /exam guide/i.test(r.title)) ?? null;
 
 // Lookup tables have no prototype, so ids from the URL like "constructor" never match.
 const table = (entries) => Object.assign(Object.create(null), Object.fromEntries(entries));
