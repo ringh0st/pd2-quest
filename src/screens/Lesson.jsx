@@ -43,7 +43,8 @@ const KIND_LABEL = {
 function cardLabel(card) {
   const t = card.title ?? '';
   if (t === 'In plain words') return { label: <span className="ic-label"><Icon name="chat" />In plain words</span>, title: null };
-  if (t.startsWith('Think of it like')) return { label: <span className="ic-label"><Icon name="sparkles" />Picture it</span>, title: t };
+  // The everyday comparison card: titled by its own picture ("An apartment building"), labelled "Picture it"
+  if (card.picture || t.startsWith('Think of it like')) return { label: <span className="ic-label"><Icon name="sparkles" />Picture it</span>, title: t };
   if (t === 'Remember it') return { label: KIND_LABEL.tip, title: null };
   if ((card.type === 'examples' && t === 'Examples') || (card.type === 'table' && t === 'Forms')) return { label: KIND_LABEL[card.type], title: null };
   return { label: KIND_LABEL[card.type] || '', title: t || null };

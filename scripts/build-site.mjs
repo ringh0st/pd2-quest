@@ -101,7 +101,7 @@ ${body}
 }
 
 function renderCard(card) {
-  const head = card.title ? `<h3>${inline(card.title)}</h3>` : '';
+  const head = card.title ? `<h3>${card.picture ? 'Picture it: ' : ''}${inline(card.title)}</h3>` : '';
   const kind = card.type === 'trap' ? '<div class="kind">Exam trap</div>' : card.type === 'tip' ? '<div class="kind">Memory hook</div>' : '';
   let content = '';
   if (card.type === 'code') {
