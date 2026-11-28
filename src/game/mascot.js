@@ -1,26 +1,28 @@
-// Zap, your study buddy. Short, kind, a bit silly. Never shames.
-// These lines fit every exam; each exam adds its own topic jokes in exam.json (`zap`, same keys), passed in as `extra`.
+// Zap, your study buddy: a small, slightly nerdy bolt. Calm and warm, dry rather than loud, honest about mistakes,
+// never shames. Short lines that sound like one person; no hype words. These lines fit every exam; each exam adds its
+// own topic jokes in exam.json (`zap`, same keys), passed in as `extra`.
 const LINES = {
   hello: [
-    'Hey! One tiny lesson and we’re winning today.',
-    'I charged my batteries. Did you charge yours? Coffee counts.',
-    'Let’s go! Small steps, big brain.',
-    'Psst… the boss is scared of you.',
+    'Hi. One lesson today is plenty. Two is showing off.',
+    'I saved your spot. Nobody else sat there, I checked.',
+    'Pick something small. We’ll make it count.',
+    'Ready when you are. No rush, I’m a bolt, I wait fast.',
   ],
-  back: ['You’re back! Everything you learned is still here.', 'Welcome back! No guilt, just vibes.'],
-  correct: ['Zap! Zap!', 'Nailed it!', 'Big brain!', 'You’re on fire!', 'Textbook!', 'Chef’s kiss!'],
-  combo: ['COMBO! Don’t stop now!', 'You’re unstoppable!', 'Is this… a 0-bug run?!'],
-  wrong: ['Oops! That one comes back later. That’s how it sticks.', 'Close! Read the why, it’s gold.', 'Even pros miss that one.', 'No worries, mistakes are free XP for the brain.'],
-  boss: ['Boss time! Every right answer is a hit. Pow!', 'Hearts up, focus on, let’s go!'],
-  win: ['WE DID IT!', 'Legendary!', 'That was beautiful.', 'Ship it! To production! On a Friday!'],
+  back: ['There you are. Everything you learned waited for you.', 'Welcome back. No catching up, we start right where you are.'],
+  correct: ['Yes. That’s the one.', 'Right, and for the right reason.', 'Clean.', 'Correct. I’d have hesitated there.', 'That’s it.', 'Good read.'],
+  combo: ['Three in a row. Don’t look at me, keep going.', 'You’re on a streak. I’m staying quiet so I don’t jinx it.', 'Another one. I’m running out of ways to say yes.'],
+  wrong: ['Not that one. Read the why: it’s short, and it’s the useful part.', 'Missed it. It’ll come back later, when it’s easier.', 'That one catches most people. Now it won’t catch you.', 'Close. The difference is in the explanation.'],
+  boss: ['Boss round. Same things you know, just louder.', 'Deep breath. Read each one twice. We have hearts to spare.'],
+  win: ['Boss done. Go stretch, you earned it.', 'Three stars. I’m putting that on the fridge.', 'Clean run. I didn’t even need to worry.', 'Done. Properly done.'],
   // a pass with misses: warm, honest, points at the review
-  okwin: ['Passed! The misses will come back for a rematch.', 'Good run. Replay for three stars while it’s fresh.', 'Progress! Read the whys and it sticks.'],
-  lose: ['That boss got lucky. Rematch?', 'Not yet! Each try makes the next one easier.'],
+  okwin: ['Passed. The ones you missed will be back, and they’ll be easier.', 'A pass is a pass. Try for three stars while it’s fresh?', 'Good. Read the whys you missed, that’s where the stars are.'],
+  lose: ['Not this time. Every try makes the next one easier, that’s how memory works.', 'The boss won this round. It doesn’t get to keep winning.'],
   idle: [
-    'Tiny steps still count as steps. Tap me again for a joke.',
-    'I study in five-minute bites. Lightning is fast, not patient.',
+    'Five minutes counts. I measured.',
+    'Tap again for a terrible joke. I have a lot of them.',
+    'Small bites aren’t cheating. They’re the method.',
   ],
-  sleepy: ['Late study session? Short and sweet tonight, night owl.'],
+  sleepy: ['It’s late. A short round, then sleep: your brain files things away overnight.'],
 };
 
 export function zapSays(kind, rand = Math.random, extra = {}) {
