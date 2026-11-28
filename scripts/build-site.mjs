@@ -26,10 +26,10 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const LEGAL_UPDATED = site.legalUpdated || TODAY; // the date the privacy and terms text last changed (site.json)
 // Who runs the app (GDPR: the controller's identity and contact). Filled in site.json → operator.
 const op = site.operator ?? {};
-if (!op.name || !op.email) console.warn('note: site.json operator.name / operator.email are empty: the privacy page needs them (GDPR Art. 13)');
+if (!op.name || !op.email) console.warn('note: site.json operator.name / operator.email is empty: the privacy page needs them (GDPR Art. 13)');
 const contactHtml = () => (op.email ? `<a href="mailto:${esc(op.email)}">${esc(op.email)}</a>` : 'a note through the app (Me → Contact us)');
 const operatorHtml = () => (op.name
-  ? `<p>${esc(site.name)} is run by <strong>${esc(op.name)}</strong>${op.country ? ` (${esc(op.country)})` : ''}, who decides how your data is used (the “controller”).${op.email ? ` Contact: <a href="mailto:${esc(op.email)}">${esc(op.email)}</a>.` : ''}</p>`
+  ? `<p>${esc(site.name)} is made and run by <strong>${esc(op.name)}</strong>${op.tradingName ? `, trading as ${esc(op.tradingName)}` : ''}${op.country ? ` (${esc(op.country)})` : ''}, who decides how your data is used (the “controller”).${op.email ? ` Contact: <a href="mailto:${esc(op.email)}">${esc(op.email)}</a>.` : ''}</p>`
   : `<p>${esc(site.name)} is run by ${esc(site.studio)}${op.country ? ` (${esc(op.country)})` : ''}. Contact us through the app: Me → Contact us.</p>`);
 const SAMPLE_EVERY = 10; // publish about 1 in 10 questions; the full bank stays in the app
 

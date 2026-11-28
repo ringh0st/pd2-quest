@@ -31,7 +31,7 @@ function siteHead() {
     name: 'site-head',
     transformIndexHtml: (html) => html
       .replace('<!--seo-head-->', tags)
-      .replaceAll('%SITE_NAME%', site.name).replaceAll('%SITE_TAGLINE%', site.tagline)
+      .replaceAll('%SITE_NAME%', site.name).replaceAll('%STUDIO%', site.studio).replaceAll('%SITE_TAGLINE%', site.tagline)
       .replace('%WORDMARK_A%', site.wordmark[0]).replace('%WORDMARK_B%', site.wordmark[1]),
   };
 }
