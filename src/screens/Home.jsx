@@ -5,7 +5,7 @@ import { useStore } from '../state/store.js';
 import { levelFor, rankFor } from '../engine/xp.js';
 import { liveStreak } from '../engine/streak.js';
 import { readiness, weakestSection, mockEstimate, readyToBook } from '../engine/mastery.js';
-import { dayKey, daysUntil, daysBetween } from '../engine/dates.js';
+import { dayKey, daysUntil } from '../engine/dates.js';
 import { sections, exam, themeOf, iconOf, accentOf } from '../data/index.js';
 import { dueQuestionCount, greeting } from '../state/selectors.js';
 import { continueLevel, routeForLevel, mapCleared, firstImperfectLevel } from '../state/gameSelectors.js';
@@ -23,7 +23,7 @@ import { openStartMenu } from '../lib/startMenu.js';
 import { track } from '../lib/track.js';
 import { hasBackend } from '../lib/backend.js';
 import { TopPromo } from '../components/game/TopPromo.jsx';
-import { StartSmall } from '../components/StartSmall.jsx';
+import { awayDays } from '../components/StartSmall.jsx';
 import { StudyPlanCard } from '../components/plan/StudyPlanCard.jsx';
 import { Icon } from '../components/icons/Icon.jsx';
 import { BossArt } from '../components/art/BossArt.jsx';
@@ -35,11 +35,6 @@ import { haptic } from '../audio/haptics.js';
 
 const tip = exam.tips[new Date().getDate() % exam.tips.length];
 
-/** Days since the last study day, when the streak has lapsed (a comeback), else 0. */
-function awayDays(s) {
-  if (!s.streak.lastDay || liveStreak(s.streak) > 0) return 0;
-  return Math.max(0, daysBetween(s.streak.lastDay, dayKey()));
-}
 
 /** A small icon for the greeting, by time of day. */
 function greetingIcon(h = new Date().getHours()) {
@@ -98,7 +93,6 @@ export function Home() {
   const examIn = daysUntil(s.examDate);
   const boltDone = s.bolt.day === dayKey();
   const primary = primaryAction(s, dueQ);
-  const away = awayDays(s);
   const est = mockEstimate(s.exams, exam.questions);
   const bookable = readyToBook(s.exams, exam.questions);
 
@@ -129,8 +123,6 @@ export function Home() {
           <ParkIt />
         </div>
       </motion.header>
-
-      {today.xp === 0 && <StartSmall s={s} away={away} firstStep={primary.to} motionProps={enter(1)} />}
 
       <motion.button
         className="btn primary block big play-btn"

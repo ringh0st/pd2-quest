@@ -13,6 +13,7 @@ import { CelebrationLayer } from './components/CelebrationLayer.jsx';
 import { BottomNav } from './components/BottomNav.jsx';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { SplashScreen } from './components/splash/SplashScreen.jsx';
+import { StartSmall } from './components/StartSmall.jsx';
 import { Home } from './screens/Home.jsx';
 // Secondary screens load when first opened (smaller start-up); the service worker caches them for offline use.
 const screen = (load, name) => lazy(() => load().then((m) => ({ default: m[name] })));
@@ -182,6 +183,8 @@ export default function App() {
         <CelebrationLayer />
         <CoinFlightLayer />
         {!splash && !menuOpen && <UpdateBanner />}
+        {/* Right after the opening screen (test browsers skip it, like the splash) */}
+        {!splash && !menuOpen && onboarded && (!navigator.webdriver || window.__PD2_SHOW_SPLASH === true) && <StartSmall />}
         {(splash || menuOpen) && <SplashScreen onDone={hideSplash} instant={!splash} />}
       </FeedbackProvider>
     </MotionConfig>
