@@ -23,6 +23,7 @@ import { openStartMenu } from '../lib/startMenu.js';
 import { track } from '../lib/track.js';
 import { hasBackend } from '../lib/backend.js';
 import { TopPromo } from '../components/game/TopPromo.jsx';
+import { StartSmall } from '../components/StartSmall.jsx';
 import { StudyPlanCard } from '../components/plan/StudyPlanCard.jsx';
 import { Icon } from '../components/icons/Icon.jsx';
 import { BossArt } from '../components/art/BossArt.jsx';
@@ -129,6 +130,8 @@ export function Home() {
         </div>
       </motion.header>
 
+      {today.xp === 0 && <StartSmall s={s} away={away} firstStep={primary.to} motionProps={enter(1)} />}
+
       <motion.button
         className="btn primary block big play-btn"
         onClick={tap(primary.to)}
@@ -143,13 +146,6 @@ export function Home() {
         </span>
       </motion.button>
 
-      {away >= 2 && (
-        <motion.section className="card stack-s comeback" {...enter(1)} aria-labelledby="comeback-title">
-          <strong id="comeback-title" className="ic-label"><span className="ic-tile sm gold" aria-hidden="true"><Icon name="hand" /></span>Welcome back!</strong>
-          <p className="small">Everything you learned is still here{s.streak.best ? `, and your best streak (${s.streak.best} days) is saved` : ''}. A tiny warm-up starts a fresh streak today.</p>
-          <a className="btn block" href="#/sprint?mode=review&n=3" onClick={() => sfx.tap()}><Icon name="play" fill /> Start a 3-question warm-up</a>
-        </motion.section>
-      )}
 
       <motion.div {...enter(2)}><StudyPlanCard /></motion.div>
 
