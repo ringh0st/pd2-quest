@@ -192,7 +192,7 @@ ${s.official.objectives?.length ? `<h2>What the exam asks here</h2><ul>${s.offic
         crumbs: [{ name: 'Study guides', path: 'guides/' }, { name: meta.title, path: examPath }, { name: s.data.title, path: secPath }],
         cta: appLink(`/go/${examId}/card/${l.id}/0`),
         body: `<h1>${inline(l.title)}</h1>
-${l.objective ? `<p class="lead">Exam objective: ${esc(l.objective)}</p>` : ''}
+${l.objective ? `<p class="lead">You’ll be able to: ${esc(l.objective)}</p>` : ''}
 ${l.cards.map(renderCard).join('\n')}
 ${l.terms?.length ? `<h2>Key terms</h2><dl>${l.terms.map((t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.say)}</dd>`).join('')}</dl>` : ''}
 <p>${prev ? `← <a href="${esc(url(`${secPath}${prev.slug}/`))}">${inline(prev.title)}</a>` : ''}${prev && next ? ' · ' : ''}${next ? `<a href="${esc(url(`${secPath}${next.slug}/`))}">${inline(next.title)}</a> →` : ''}</p>`,
