@@ -393,7 +393,7 @@
         {
           "type": "text",
           "title": "First: what is metadata?",
-          "body": "Metadata describes the shape of things, not the things themselves. A field called Price is metadata; 9.50 typed into it is data. A custom metadata type is Maya's own object whose **records count as metadata too**. Its name ends in `__mdt`. She makes `Discount__mdt` with a Percent field, and two records: Gold (20) and Silver (10). That's her printed menu."
+          "body": "Metadata describes the shape of things: a field called Price is metadata, the 9.50 in it is data. A custom metadata type is Maya's own object whose records count as metadata too; its name ends in `__mdt`. Each record has a Label for people (Gold tier), a **DeveloperName** for code (`Gold`) and a **record API name**, type plus name: `Discount.Gold`."
         },
         {
           "type": "text",
@@ -403,9 +403,9 @@
         {
           "type": "code",
           "lang": "apex",
-          "title": "Reading a discount in Apex",
-          "body": "The checkout reads Gold by its name with `getInstance('Gold')`, or every record with `getAll()`. Neither one uses a SOQL query, so they cost nothing against your limits. The catch: long text fields come back cut to **255 characters**. Need the full text? Query it with SOQL, which also doesn't count against limits unless it reads long text.",
-          "code": "// Try it. Setup: Custom Metadata Type \"Discount\"\n// (Discount__mdt) with a Number field Percent__c,\n// and records Gold (20) and Silver (10).\n// Run in Developer Console > Execute Anonymous.\n\nDiscount__mdt gold = Discount__mdt.getInstance('Gold');\nSystem.debug('Gold: ' + gold.Percent__c + '% off');\n\nfor (Discount__mdt d : Discount__mdt.getAll().values()) {\n  System.debug(d.DeveloperName + ': ' + d.Percent__c + '%');\n}"
+          "title": "getInstance or getAll?",
+          "body": "Two ways to read. `getInstance('Default')` returns one record by its DeveloperName, or null if there's none: use it for a single settings record. `getAll()` returns every record in a map keyed by DeveloperName: use it to loop, or to pick one at run time. Neither runs SOQL. Long text comes back cut to **255 characters**.",
+          "code": "// Setup (once), in Setup > Custom Metadata Types:\n// 1. \"Bistro Settings\" (Bistro_Settings__mdt): Number field\n//    Delivery_Fee__c, one record named Default\n// 2. \"Discount\" (Discount__mdt): Number field Percent__c,\n//    records Gold (20) and Silver (10)\n// Then run in Developer Console > Execute Anonymous.\n\n// ONE record you know by name: the single settings record\nBistro_Settings__mdt cfg = Bistro_Settings__mdt.getInstance('Default');\nif (cfg == null) {\n  System.debug('No Default record yet: create it in Setup');\n} else {\n  System.debug('Delivery fee: ' + cfg.Delivery_Fee__c);\n}\n\n// ALL records: every tier, in a map keyed by DeveloperName\nMap<String, Discount__mdt> tiers = Discount__mdt.getAll();\nfor (String name : tiers.keySet()) {\n  System.debug(name + ': ' + tiers.get(name).Percent__c + '% off');\n}\n\n// Pick one decided at run time, e.g. the customer's tier\nString tier = 'Silver';\nif (tiers.containsKey(tier)) {\n  System.debug('Apply ' + tiers.get(tier).Percent__c + '% off');\n}"
         },
         {
           "type": "text",
@@ -489,11 +489,26 @@
           "match": [
             "getInstance()"
           ],
-          "say": "Reads a custom setting. For a hierarchy setting, it gives the most specific value for each field: the user's, else the profile's, else the org's."
+          "say": "Reads one record by name. On custom metadata, getInstance('Default') returns that record, or null if it doesn't exist. On a hierarchy custom setting, it returns the most specific value: the user's, else the profile's, else the org's."
         },
         {
           "term": "$Setup",
           "say": "How a formula reads a hierarchy custom setting. Formulas can't read list custom settings at all."
+        },
+        {
+          "term": "getAll",
+          "match": [
+            "getAll()"
+          ],
+          "say": "Reads every record of a custom metadata type (or a list custom setting) at once, as a map from DeveloperName to record. Use it to loop over all records, or to pick one chosen at run time. No SOQL needed."
+        },
+        {
+          "term": "DeveloperName",
+          "say": "A record's name for code, like Gold: letters, numbers and underscores, unique within its type. getInstance and getAll use it. The Label, like Gold tier, is the friendly name people see."
+        },
+        {
+          "term": "record API name",
+          "say": "A custom metadata record's full name: the type's name without __mdt, a dot, then the DeveloperName, like Discount.Gold. Deployments, package.xml and enqueueDeployment use it; Apex reads use the DeveloperName alone."
         }
       ]
     },
