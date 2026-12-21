@@ -1,5 +1,5 @@
 // Lesson: swipe through 4-7 tiny cards, then 2-3 check questions, then a celebration.
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { lessonById, sectionById, questionById } from '../data/index.js';
 import { completeLesson, earn, getState, saveStars, checkBadges } from '../state/store.js';
@@ -71,21 +71,6 @@ function CardContent({ card, glossary, tools }) {
   );
 }
 
-/** The height of the tallest card copy inside `ref`, kept up to date as fonts load or the screen turns. */
-function useTallest(ref, deps) {
-  const [tallest, setTallest] = useState(0);
-  useLayoutEffect(() => {
-    const box = ref.current;
-    if (!box) return undefined;
-    const measure = () => setTallest(box.offsetHeight);
-    measure();
-    const watcher = new ResizeObserver(measure);
-    watcher.observe(box);
-    return () => watcher.disconnect();
-  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
-  return tallest;
-}
-
 export function Lesson({ id, startCard }) {
   useStudyScreen();
   const lesson = lessonById[id];
@@ -105,8 +90,6 @@ export function Lesson({ id, startCard }) {
   useContentVersion(); // admin edits re-render the cards
   const [term, setTerm] = useState(null); // index into lesson.terms, shown under the card
   const matcher = useMemo(() => termMatcher(lesson?.terms), [lesson]);
-  const measureRef = useRef(null);
-  const tallest = useTallest(measureRef, [lesson?.id, phase]);
   // Laptop keys: ← and → move between cards (set below, once `move` exists)
   const keyMove = useRef(null);
   useShortcuts((e) => {
@@ -187,12 +170,6 @@ export function Lesson({ id, startCard }) {
     if (k !== null) requestAnimationFrame(() => document.getElementById('term-panel')?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }));
   };
   const glossary = (owner) => (matcher ? { matcher, claims, owner, active: term, onTerm: pickTerm } : undefined);
-  // The measuring copies mark the same key terms (same widths), but nothing in them can be tapped.
-  const measureGlossary = (c) => {
-    if (!matcher) return () => undefined;
-    const measureClaims = firstMentions(cardTextsOf(c), matcher);
-    return (owner) => ({ matcher, claims: measureClaims, owner, active: null, onTerm: () => {} });
-  };
   const shownTerm = term !== null && claims.has(term) ? lesson.terms[term] : null;
 
   return (
@@ -218,7 +195,7 @@ export function Lesson({ id, startCard }) {
         </a>
       </div>
 
-      <div className="lesson-stage" aria-live="polite" style={tallest ? { minHeight: tallest } : undefined}>
+      <div className="lesson-stage" aria-live="polite">
         {/* Only the new card animates in; the old one leaves at once. (An exit animation overlapping the new card
             could flash the old card back for a frame on a phone, which read as a shake.) */}
         <motion.article
@@ -235,14 +212,6 @@ export function Lesson({ id, startCard }) {
         >
           <CardContent card={card} glossary={glossary} tools={<><SpeakButton label="Read this card aloud" text={cardSpeech(card)} /><FeedbackButton kind="card" where={{ id: lesson.id, card: i }} label="Report a problem with this card" /><AdminEditButton kind="card" id={lesson.id} card={i} /></>} />
         </motion.article>
-        {/* Invisible copies of every card: the stage keeps the tallest one's height, so moving between cards never makes the page jump. */}
-        <div className="lesson-measure" ref={measureRef} aria-hidden="true" inert>
-          {cards.map((c, k) => (
-            <article key={k} className={`lesson-card is-${c.type}`}>
-              <CardContent card={c} glossary={measureGlossary(c)} tools={<><span className="speak-btn" /><span className="icon-btn feedback-btn" /></>} />
-            </article>
-          ))}
-        </div>
       </div>
       {/* Right under the card, so opening a word's meaning below never moves them */}
       <div className="dots" aria-hidden="true">{cards.map((_, k) => <span key={k} className={k === i ? 'on' : ''} />)}</div>
