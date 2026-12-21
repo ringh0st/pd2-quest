@@ -269,8 +269,8 @@
           "type": "code",
           "title": "Where the list lives, and one line",
           "lang": "apex",
-          "code": "// Maya may now edit this project\nProject__Share s = new Project__Share(\n  ParentId      = proj.Id,\n  UserOrGroupId = mayaId,\n  AccessLevel   = 'Edit',\n  RowCause      = Schema.Project__Share.RowCause.Team_Member__c);\ninsert s;",
-          "body": "Each custom object that needs sharing has a hidden companion table, its **share object**: for `Project__c` it is `Project__Share`. To let Maya edit one project, insert one row there. Read its fields as four questions: which record (`ParentId`), who (`UserOrGroupId`), how much (`AccessLevel`: **Read** or **Edit**) and why (`RowCause`)."
+          "code": "// Try it in a Developer Edition org. Setup, once:\n// 1. Custom object Project__c, with a record or two\n// 2. Sharing Settings: Project OWD = Private\n// 3. Project object > Apex Sharing Reasons:\n//    add one named Team Member\n// Then: Developer Console > Debug >\n//       Open Execute Anonymous Window\n\nProject__c proj = [SELECT Id FROM Project__c LIMIT 1];\nUser other = [SELECT Id FROM User\n              WHERE IsActive = true\n              AND Id != :UserInfo.getUserId()\n              LIMIT 1];\n\nProject__Share s = new Project__Share(\n  ParentId      = proj.Id,\n  UserOrGroupId = other.Id,\n  AccessLevel   = 'Edit',\n  RowCause      = Schema.Project__Share.RowCause.Team_Member__c);\ninsert s;\nSystem.debug('Shared! Share row: ' + s.Id);",
+          "body": "Each custom object that needs sharing has a hidden companion table, its **share object**: for `Project__c` it is `Project__Share`. To let one person edit one project, insert one row there. Read its fields as four questions: which record (`ParentId`), who (`UserOrGroupId`), how much (`AccessLevel`: **Read** or **Edit**) and why (`RowCause`). The first lines say how to try it."
         },
         {
           "type": "list",
@@ -284,22 +284,29 @@
           ]
         },
         {
-          "type": "text",
+          "type": "code",
           "title": "Why every share needs a reason",
-          "body": "The reason, `RowCause`, decides how long a share lasts. Leave it out and it's **Manual**, and Manual shares are deleted when the record gets a new owner. So you create your own **Apex sharing reason** (custom objects only), like Team Member: those shares survive owner changes. Strictly, only they count as Apex managed sharing. Only admins with Modify All Data can edit them."
+          "body": "The reason, `RowCause`, decides how long a share lasts. Leave it out and it's **Manual**, and Manual shares are deleted when the record gets a new owner. So you create your own **Apex sharing reason** (custom objects only), like Team Member: those shares survive owner changes. Strictly, only they count as Apex managed sharing. Only admins with Modify All Data can edit them.",
+          "lang": "apex",
+          "code": "// See every share on one project, and why it exists\nProject__c proj = [SELECT Id FROM Project__c LIMIT 1];\nfor (Project__Share s : [\n      SELECT UserOrGroupId, AccessLevel, RowCause\n      FROM Project__Share\n      WHERE ParentId = :proj.Id]) {\n  System.debug(s.RowCause + ': ' + s.AccessLevel);\n}\n// Owner: All            <- the owner, always there\n// Team_Member__c: Edit  <- your reason share\n// Manual: Read          <- if someone used the Sharing button"
         },
         {
-          "type": "text",
+          "type": "code",
           "title": "Repairing shares: recalculation",
-          "body": "Code-written shares can get out of date: an insert failed on a locked record, or the object's **OWD** changed. The fix is a batch class (`Database.Batchable`) that rebuilds them, set as the object's **Apex Sharing Recalculation** class. It runs when the OWD changes, when an admin clicks Recalculate, or via `Database.executeBatch`. It rebuilds only shares with its own `RowCause`, so others' shares stay."
+          "body": "Code-written shares can get out of date: an insert failed on a locked record, or the object's **OWD** changed. The fix is a batch class (`Database.Batchable`) that rebuilds them, set as the object's **Apex Sharing Recalculation** class. It runs when the OWD changes, when an admin clicks Recalculate, or via `Database.executeBatch`. It rebuilds only shares with its own `RowCause`, so others' shares stay.",
+          "lang": "apex",
+          "code": "// Team_Member__c has two lookups: Project__c and User__c\nglobal class ProjectShareRecalc implements Database.Batchable<SObject> {\n\n  global Database.QueryLocator start(Database.BatchableContext bc) {\n    return Database.getQueryLocator([SELECT Id FROM Project__c]);\n  }\n\n  global void execute(Database.BatchableContext bc, List<Project__c> projects) {\n    Set<Id> ids = new Map<Id, Project__c>(projects).keySet();\n    String reason = Schema.Project__Share.RowCause.Team_Member__c;\n\n    // 1. Delete only OUR shares (other reasons stay)\n    delete [SELECT Id FROM Project__Share\n            WHERE ParentId IN :ids AND RowCause = :reason];\n\n    // 2. Rebuild them from the team members\n    List<Project__Share> shares = new List<Project__Share>();\n    for (Team_Member__c m : [SELECT Project__c, User__c FROM Team_Member__c\n                             WHERE Project__c IN :ids]) {\n      shares.add(new Project__Share(ParentId = m.Project__c,\n        UserOrGroupId = m.User__c, AccessLevel = 'Edit', RowCause = reason));\n    }\n    Database.insert(shares, false); // false: skip rows that fail, like the owner\n  }\n\n  global void finish(Database.BatchableContext bc) {}\n}\n// Run it now: Database.executeBatch(new ProjectShareRecalc());"
         },
         {
           "type": "trap",
           "body": "Don't mix up a share record with a `without sharing` class. `without sharing` only lets **your code** see more rows, during that one request. A share gives the **user** real access everywhere: the record page, list views and reports. The user must open the record? Write a share. Only the code must read it? Use `without sharing`."
         },
         {
-          "type": "trap",
-          "body": "You can't move a share by editing it. `ParentId`, `UserOrGroupId` and `RowCause` **are fixed** after insert. Only `AccessLevel` can change. To give access to someone else, delete the old share and insert a new one."
+          "type": "code",
+          "lang": "apex",
+          "title": "Sharing automatically: a trigger",
+          "body": "In a real org a trigger writes the shares: someone joins a project team, so share the project with them. Collect the shares in one list and insert once, so 200 new members are one insert. One catch: you can't edit a share to point at someone else. `ParentId`, `UserOrGroupId` and `RowCause` are **fixed**; delete it and insert a new one.",
+          "code": "// Team_Member__c has two lookups: Project__c and User__c\ntrigger TeamMemberShare on Team_Member__c (after insert) {\n  List<Project__Share> shares = new List<Project__Share>();\n  for (Team_Member__c m : Trigger.new) {\n    shares.add(new Project__Share(\n      ParentId      = m.Project__c,\n      UserOrGroupId = m.User__c,\n      AccessLevel   = 'Edit',\n      RowCause      = Schema.Project__Share.RowCause.Team_Member__c));\n  }\n  // false: one bad row (say, the owner) doesn't stop the rest\n  Database.insert(shares, false);\n}"
         },
         {
           "type": "tip",
