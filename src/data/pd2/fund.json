@@ -255,38 +255,38 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Sometimes the point-and-click tools can't say who should see a record. **OWD** (org-wide default, everyone's starting access), roles, sharing rules and teams all fall short. Then code writes the access itself. That is **Apex managed sharing**. Example: share a project with every user listed in its child records."
+          "body": "A record, say one project, starts out private to its owner. Admins open up access with clicks: the **OWD** (org-wide default, everyone's starting access), roles and sharing rules. But some rules are too specific for clicks, like \"everyone on this project's team may edit it\". Then your code hands out the access itself. That is **Apex managed sharing**."
         },
         {
           "type": "tip",
           "title": "A party guest list",
           "picture": true,
-          "body": "Picture the guest list at a party. Each **share record** is one line on it: this guest, this party, this level of access. Code adds and removes lines. What the list can't do is hand out the host's own keys: the top level, **All**, belongs to the owner alone.",
+          "body": "Picture the guest list for one party. Each line says: this guest, this party, this much access. A **share record** is one such line, for one record. Your code can add a line or cross one out. One thing it can't hand out is the host's own keys: the top level, **All**, belongs to the owner alone.",
           "art": "fund-guest-list",
           "alt": "A garden party at night under string lights: a host with a clipboard and a key at the gate checks in a line of guests."
         },
         {
           "type": "code",
-          "title": "A share row",
+          "title": "Where the list lives, and one line",
           "lang": "apex",
-          "code": "Project__Share s = new Project__Share(\n  ParentId      = proj.Id,\n  UserOrGroupId = userId,\n  AccessLevel   = 'Edit',\n  RowCause      = Schema.Project__Share.RowCause.Team_Member__c);\ninsert s;",
-          "body": "Insert one share row to give one user or group access. Each field answers a question: `ParentId` is which record, `UserOrGroupId` is who, `AccessLevel` is how much (**Read** or **Edit**), and `RowCause` is why. A custom object's share object is `ObjectName__Share`."
+          "code": "// Maya may now edit this project\nProject__Share s = new Project__Share(\n  ParentId      = proj.Id,\n  UserOrGroupId = mayaId,\n  AccessLevel   = 'Edit',\n  RowCause      = Schema.Project__Share.RowCause.Team_Member__c);\ninsert s;",
+          "body": "Each custom object that needs sharing has a hidden companion table, its **share object**: for `Project__c` it is `Project__Share`. To let Maya edit one project, insert one row there. Read its fields as four questions: which record (`ParentId`), who (`UserOrGroupId`), how much (`AccessLevel`: **Read** or **Edit**) and why (`RowCause`)."
         },
         {
           "type": "list",
-          "title": "Share object facts",
+          "title": "House rules",
           "items": [
-            "A custom object has one only if its OWD is **Private** or **Public Read Only**",
-            "A share must grant **more** than the OWD, so Read on Public Read Only fails",
-            "Master-detail children have none (**Controlled by Parent**): share the master",
-            "`AccessLevel` **All** is for the owner only",
-            "Standard objects use their own fields, like `AccountId` and `AccountAccessLevel`"
+            "There's only a share object when the OWD is **Private** or **Public Read Only**: if everyone can edit, there's nothing to share.",
+            "A share must give **more** than the OWD, so Read on Public Read Only fails.",
+            "A master-detail child has none (**Controlled by Parent**): share the parent.",
+            "**All** stays with the owner.",
+            "Standard objects use fields like `AccountAccessLevel`."
           ]
         },
         {
           "type": "text",
-          "title": "`RowCause` matters",
-          "body": "`RowCause` says why a share exists. The default is **Manual**, and Manual shares are **deleted when the owner changes**. A custom **Apex sharing reason** (set up on custom objects) keeps shares through owner changes. Strictly, only reason shares count as Apex managed sharing. Only users with **Modify All Data** can edit or delete those shares in the UI."
+          "title": "Why every share needs a reason",
+          "body": "The reason, `RowCause`, decides how long a share lasts. Leave it out and it's **Manual**, and Manual shares are deleted when the record gets a new owner. So you create your own **Apex sharing reason** (custom objects only), like Team Member: those shares survive owner changes. Strictly, only they count as Apex managed sharing. Only admins with Modify All Data can edit them."
         },
         {
           "type": "text",
