@@ -35,8 +35,9 @@ for (const l of d.lessons) {
   }
   for (const c of l.cards) {
     const w = ((c.body||'')+' '+(c.items||[]).map(itemText).join(' ')).split(/\s+/).length; if (w > 65 + (c.type === 'examples' ? 40 : 0)) err.push(`${l.id} card words ${w}: ${(c.title||c.body||'').slice(0,30)}`);
-    if (c.art !== undefined && !(typeof c.art === 'string' && existsSync(new URL(`../src/assets/art/${c.art}.svg`, import.meta.url)))) err.push(`${l.id} art not found: ${c.art}`);
-    if (c.art && existsSync(new URL(`../src/assets/art/${c.art}.svg`, import.meta.url))) err.push(...svgProblems(c.art));
+    const artFile = (ext) => typeof c.art === 'string' && existsSync(new URL(`../src/assets/art/${c.art}.${ext}`, import.meta.url));
+    if (c.art !== undefined && !artFile('svg') && !artFile('webp')) err.push(`${l.id} art not found: ${c.art}`);
+    if (c.art && !artFile('webp') && artFile('svg')) err.push(...svgProblems(c.art)); // a picture (webp) replaces the drawing
     if (c.art && !(typeof c.alt === 'string' && c.alt.split(/\s+/).length >= 4 && c.alt.split(/\s+/).length <= 35)) err.push(`${l.id} art needs an alt text of 4–35 words`);
     if (c.picture !== undefined && !(c.picture === true && typeof c.title === 'string' && c.title.split(/\s+/).length <= 7 && !/^Think of it like/.test(c.title))) err.push(`${l.id} picture card needs its own short title (max 7 words)`);
     if (c.type === 'examples' && !(c.items?.length >= 1 && c.items.every((it) => it?.fi && it?.en))) err.push(`${l.id} examples need items with fi and en`);

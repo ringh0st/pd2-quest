@@ -66,7 +66,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         // The natural voice's clips (audio/, recorded ahead by scripts/make-voice-audio.mjs) aren't installed
         // with the app: each streams when its button is tapped. Its list of clips is kept up to date.
         runtimeCaching: [{
