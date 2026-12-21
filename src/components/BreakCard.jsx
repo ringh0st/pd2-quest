@@ -20,16 +20,16 @@ export function BreakCard() {
   if (!due) return null;
   return (
     <section className="card stack-s break-card" aria-labelledby="break-title">
-      <div className="row" style={{ alignItems: 'center' }}>
+      <div className="row break-head">
         <Zap mood="sleepy" size={48} bounce={false} label="" />
         <div className="grow">
           <strong id="break-title">You’ve studied {Math.round(studyMinutes())} minutes. Time for a short break?</strong>
           <p className="small muted">3 minutes away from the screen helps it stick.</p>
         </div>
       </div>
-      <div className="row wrap">
-        <button type="button" className="btn primary grow" onClick={() => { sfx.tap(); haptic('light'); setResting(true); }}><Icon name="coffee" /> Take a 3-minute break</button>
-        <button type="button" className="btn grow" onClick={() => { sfx.tap(); snoozeBreak(10); }}>Keep going</button>
+      <div className="break-actions">
+        <button type="button" className="btn primary" onClick={() => { sfx.tap(); haptic('light'); setResting(true); }}><Icon name="coffee" /> Take a break</button>
+        <button type="button" className="btn" onClick={() => { sfx.tap(); snoozeBreak(10); }}>Keep going</button>
       </div>
     </section>
   );

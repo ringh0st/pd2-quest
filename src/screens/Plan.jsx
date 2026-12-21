@@ -2,12 +2,14 @@
 import { usePlan } from '../components/plan/StudyPlanCard.jsx';
 import { sectionById, iconOf, accentOf } from '../data/index.js';
 import { go } from '../hooks/useRoute.js';
+import { useStore } from '../state/store.js';
 import { FINAL_DAYS } from '../engine/plan.js';
 import { Icon } from '../components/icons/Icon.jsx';
 import { HeroArt } from '../components/art/HeroArt.jsx';
 
 export function Plan() {
   const plan = usePlan();
+  const examDate = useStore((st) => st.examDate);
   return (
     <main className="screen" id="main">
       <div className="topbar">
@@ -24,6 +26,10 @@ export function Plan() {
         </div>
       ) : (
         <>
+          <p className="spread small plan-date">
+            <span className="with-icon"><Icon name="plan" /> Exam on <strong>{new Date(`${examDate}T12:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</strong></span>
+            <a href="#/settings">Change date</a>
+          </p>
           <p className="muted">
             {plan.daysLeft} day{plan.daysLeft === 1 ? '' : 's'} to go · {plan.remaining} level{plan.remaining === 1 ? '' : 's'} left
             {plan.perDay ? ` · about ${plan.perDay} a day` : ''}. The last {FINAL_DAYS} days are for mocks and reviews.

@@ -16,6 +16,7 @@ import { Icon } from '../components/icons/Icon.jsx';
 import { WorldEmblem } from '../components/art/WorldEmblem.jsx';
 import { BossArt } from '../components/art/BossArt.jsx';
 import { Scenery } from '../components/art/Scenery.jsx';
+import { StoryCard } from '../components/game/StoryCard.jsx';
 import { go } from '../hooks/useRoute.js';
 import { useReducedMotion } from '../hooks/useMotionPrefs.js';
 import { sfx } from '../audio/sfx.js';
@@ -101,6 +102,12 @@ export function World({ id }) {
           {!s.placements?.[sec.id] && <a className="btn small grow" href={`#/placement/${sec.id}`} onClick={() => sfx.tap()}><Icon name="target" /> Skip what I know</a>}
         </div>
       </div>
+
+      <StoryCard
+        story={t.story}
+        started={levels.some((l) => s.stars[l.id] > 0)}
+        finished={levels.every((l) => l.kind === 'boss' || s.stars[l.id] > 0)}
+      />
 
       <div className="path-map" style={{ height }} ref={mapRef}>
         <Scenery world={id} variant="path" />

@@ -63,7 +63,11 @@ export function Settings() {
         <Segmented label="Focus timer (minutes)" value={st.focusMinutes} onChange={(v) => updateSettings({ focusMinutes: v })} options={[[0, 'Off'], [5, '5'], [10, '10'], [15, '15'], [25, '25']]} />
         <div className="field">
           <label htmlFor="exam-date" className="pq-label"><Icon name="plan" /> Exam date (optional, tap to pick)</label>
-          <input id="exam-date" className="input" type="date" value={s.examDate} onChange={(e) => setState({ examDate: e.target.value })} />
+          <div className="row">
+            <input id="exam-date" className="input grow" type="date" value={s.examDate} onChange={(e) => setState({ examDate: e.target.value })} />
+            {s.examDate && <button type="button" className="btn small" onClick={() => setState({ examDate: '' })}>No date yet</button>}
+          </div>
+          <p className="small muted">Changed your booking? Pick the new day and your plan rebuilds. Not booked yet? Leave it empty: you still get a gentle daily amount.</p>
         </div>
         <div className="field">
           <label htmlFor="name">Your name (optional, stays on this device)</label>

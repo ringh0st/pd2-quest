@@ -159,7 +159,7 @@ strong { font-weight: 700; }
   border: 1px solid var(--hairline);
 }
 .card.tight { padding: 14px; }
-a.card:not(.section-card):not(.stat):not(.row):not(.stack-s) { display: block; }
+a.card:not(.section-card):not(.stat):not(.row):not(.stack-s):not(.top-promo) { display: block; }
 .card.link { text-decoration: none; color: inherit; transition: transform var(--dur-quick) var(--ease); }
 .card.link:active { transform: scale(0.98); }
 .chip {
@@ -1224,7 +1224,12 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus { outline: none; }
 .conf-note { display: flex; gap: 8px; align-items: flex-start; font-weight: 700; font-size: var(--fs-small); }
 .conf-note .icon { flex: none; margin-top: 2px; }
 /* break reminder */
-.break-card { border: 2px solid color-mix(in srgb, var(--primary) 30%, var(--hairline)); }
+.break-card { border: 2px solid color-mix(in srgb, var(--primary) 30%, var(--hairline)); text-align: start; }
+.break-card .break-head { align-items: center; }
+.break-card .break-head p { margin: 2px 0 0; }
+/* two equal buttons side by side when they fit, stacked full width on a narrow card; labels never wrap */
+.break-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.break-actions .btn { white-space: nowrap; }
 .break-screen {
   position: fixed; inset: 0; z-index: 900; display: grid; place-content: center; justify-items: center; gap: 18px;
   padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); text-align: center; background: var(--bg);
@@ -1703,3 +1708,14 @@ body:has(.app.with-nav) .review-bar.above-nav { margin-left: 0; }
 .writing-model { padding: 10px 12px; border-radius: 12px; background: var(--correct-bg); }
 .check-row { display: flex; gap: 10px; align-items: flex-start; min-height: 32px; }
 .check-row input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--primary); }
+
+/* a world's story card (StoryCard) */
+.story-card .story-body { margin-top: 10px; }
+.story-card p { margin: 0; }
+.story-cover { margin: 0; border-radius: var(--radius-m); overflow: hidden; aspect-ratio: 360 / 220; background: var(--surface-2); box-shadow: var(--shadow-1); }
+.story-cover img { display: block; width: 100%; height: 100%; }
+:root[data-theme='dark'] .story-cover img { filter: brightness(0.88) saturate(0.95); }
+.story-cast { display: grid; gap: 4px; }
+.story-cast li::before { content: '•'; margin-right: 8px; color: var(--accent); }
+.story-finale { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
+.story-finale svg { flex: none; margin-top: 2px; }

@@ -82,3 +82,23 @@ test('the code font does not single out the answer', () => {
   });
   assert.ok(giveaways.length / ALL.length <= 0.02, `${giveaways.length} questions where exactly the answers are in code font: ${giveaways.map((q) => q.id).join(' ')}`);
 });
+
+test('every world story is complete: intro, cast, finale, and a cover picture with its alt text', () => {
+  for (const t of Object.values(TRACKS)) {
+    const file = new URL(`../src/data/${t.id}/exam.json`, import.meta.url);
+    if (!fs.existsSync(file)) continue;
+    for (const [id, w] of Object.entries(JSON.parse(fs.readFileSync(file)).worlds ?? {})) {
+      const s = w.story;
+      if (!s) continue;
+      const where = `${t.id}/${id} story`;
+      for (const k of ['title', 'intro', 'finale']) assert.ok(typeof s[k] === 'string' && s[k].length > 10, `${where}: ${k}`);
+      assert.ok(Array.isArray(s.cast) && s.cast.length > 0 && s.cast.every((c) => c.name && c.role), `${where}: cast`);
+      assert.ok(s.intro.split(/\s+/).length <= 65 && s.finale.split(/\s+/).length <= 65, `${where}: intro and finale at most 65 words`);
+      if (s.cover) {
+        const art = ['webp', 'svg'].some((ext) => fs.existsSync(new URL(`../src/assets/art/${s.cover}.${ext}`, import.meta.url)));
+        assert.ok(art, `${where}: cover art ${s.cover} missing`);
+        assert.ok(typeof s.coverAlt === 'string' && s.coverAlt.split(/\s+/).length >= 4, `${where}: cover needs alt text`);
+      }
+    }
+  }
+});
