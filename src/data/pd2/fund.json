@@ -380,58 +380,60 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Good code keeps changeable values out of the code. Tax rates, limits and messages live in config instead. Salesforce gives you three homes for them: **custom metadata types**, **custom settings** and **custom labels**. The exam asks which one fits each job."
+          "body": "Meet Maya. She runs Nib Bistro, three branches, and a Salesforce app takes their orders. Her code needs values that change: the Gold discount, today's special, the \"Out of stock\" message. Typing them into the code means editing code every time one changes. So she keeps them outside the code, in one of three homes: **custom metadata types**, **custom settings** or **custom labels**."
         },
         {
           "type": "tip",
           "title": "A restaurant chain's menus",
           "picture": true,
-          "body": "It works like a restaurant chain. **Custom metadata** is the printed menu that ships to every branch. **Custom settings** are one branch's specials board, written there and never shipped. **Custom labels** are the menu translated for each guest. Hierarchy settings go further than any specials board: they can change per profile or per user.",
+          "body": "Maya's chain works like this. **Custom metadata** is the printed menu that ships to every branch. **Custom settings** are one branch's specials board, written there and never shipped. **Custom labels** are the menu translated for each guest. A specials board can't do one thing that settings can: show a different price to the manager and to the staff.",
           "art": "fund-restaurant-menus",
           "alt": "A restaurant chain: a press prints the same menu for every branch, a van delivers it, each branch has its own chalkboard of specials, and a waiter shows menus with French and Italian flags."
         },
         {
           "type": "text",
-          "title": "Custom metadata types (`__mdt`)",
-          "body": "Their records **are metadata**, so they deploy with change sets, packages or the CLI. Apex, formulas, validation rules and flows can read them. **Tests see them** without `SeeAllData`. Mark the type **Protected** in a managed package, and only code in that namespace can read the records."
-        },
-        {
-          "type": "code",
-          "title": "Read CMT without SOQL",
-          "lang": "apex",
-          "code": "Discount__mdt gold = Discount__mdt.getInstance('Gold');\nMap<String, Discount__mdt> all = Discount__mdt.getAll();",
-          "body": "These read records with no SOQL, but return only the **first 255 characters** of each field. Plain SOQL on custom metadata doesn't count toward the SOQL limit either, except long text area fields."
+          "title": "First: what is metadata?",
+          "body": "Metadata describes the shape of things, not the things themselves. A field called Price is metadata; 9.50 typed into it is data. A custom metadata type is Maya's own object whose **records count as metadata too**. Its name ends in `__mdt`. She makes `Discount__mdt` with a Percent field, and two records: Gold (20) and Silver (10). That's her printed menu."
         },
         {
           "type": "text",
-          "title": "Changing CMT from Apex",
-          "body": "You can't insert or update `__mdt` records with DML. Build a `Metadata.CustomMetadata` object and call `Metadata.Operations.enqueueDeployment()`. It is **asynchronous** (it finishes later) and reports back through a `Metadata.DeployCallback`. Use it for admin setup screens or install scripts, not for values that change all the time: each change is a small deployment."
+          "title": "Why discounts belong in metadata",
+          "body": "Maya builds in a sandbox. When she deploys to the live org, Gold and Silver travel with the code, by change set, package or the CLI, so nobody retypes anything. Her tests see them too, without `SeeAllData`. Apex, formulas, validation rules and flows read them. Selling her app as a managed package? Mark the type **Protected**, and only her own code can read it."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "Reading a discount in Apex",
+          "body": "The checkout reads Gold by its name with `getInstance('Gold')`, or every record with `getAll()`. Neither one uses a SOQL query, so they cost nothing against your limits. The catch: long text fields come back cut to **255 characters**. Need the full text? Query it with SOQL, which also doesn't count against limits unless it reads long text.",
+          "code": "// Try it. Setup: Custom Metadata Type \"Discount\"\n// (Discount__mdt) with a Number field Percent__c,\n// and records Gold (20) and Silver (10).\n// Run in Developer Console > Execute Anonymous.\n\nDiscount__mdt gold = Discount__mdt.getInstance('Gold');\nSystem.debug('Gold: ' + gold.Percent__c + '% off');\n\nfor (Discount__mdt d : Discount__mdt.getAll().values()) {\n  System.debug(d.DeveloperName + ': ' + d.Percent__c + '%');\n}"
+        },
+        {
+          "type": "text",
+          "title": "Changing a discount from code",
+          "body": "Maya tries `update gold;` and it fails: these records are metadata, so **DML** can't save them, and Apex can never delete them. To change one, she builds a `Metadata.CustomMetadata` and calls `Metadata.Operations.enqueueDeployment()`. That's a tiny deployment that finishes later, and a `Metadata.DeployCallback` reports back. Fine for an admin setup screen, too slow for values that change every minute."
         },
         {
           "type": "list",
-          "title": "Custom settings (`__c`)",
+          "title": "Custom settings: each branch's own board",
+          "body": "Each branch changes its specials daily, and managers get a bigger staff discount than waiters. That's a custom setting (`__c`), stored as data in one org:",
           "items": [
-            "**Hierarchy**: org, then profile, then user. `getInstance()` returns the most specific value for each field",
-            "**List**: one org-wide lookup table. Use `getAll()` or `getInstance(name)`",
-            "Cached, and normal DML works",
-            "Data is **not** deployed and **not visible in tests**: insert it in the test",
-            "Formulas can read only hierarchy settings, through `$Setup`",
-            "Not for secrets: unprotected settings can be read by every profile, even guests"
+            "**Hierarchy**: org, profile or user values; `getInstance()` picks the most specific",
+            "**List**: one simple lookup table",
+            "Normal DML works; reads are cached",
+            "Data doesn't deploy; tests must insert it",
+            "Formulas read hierarchy ones via `$Setup`",
+            "Never for secrets"
           ]
         },
         {
           "type": "text",
-          "title": "Custom labels",
-          "body": "Labels are text you can **translate** in the **Translation Workbench**. Apex reads `System.Label.My_Label`. LWC imports `@salesforce/label/c.My_Label`. Example: an \"Out of stock\" error appears as \"Rupture de stock\" to a French user. Use labels for messages people read, not for logic settings."
-        },
-        {
-          "type": "trap",
-          "body": "Settings and metadata both feel like config, but act in opposite ways. **Custom setting data** doesn't deploy, and tests can't see it. **Custom metadata records** deploy, and tests can see them, but you can't insert your own with DML."
+          "title": "Custom labels: the words guests read",
+          "body": "A French guest orders soup that just ran out. Her screen says \"Rupture de stock\", not \"Out of stock\". That message is a custom label: written once, translated per language in the **Translation Workbench**. Apex reads `System.Label.Out_Of_Stock`; an LWC imports `@salesforce/label/c.Out_Of_Stock`. Labels are for words people read, never for settings your logic depends on."
         },
         {
           "type": "tip",
           "title": "Remember it",
-          "body": "If you remember one thing: **metadata moves, settings stay, labels speak.** Metadata deploys. Setting data stays in its org. Labels talk to users in their own language. Value per profile or user? Hierarchy setting."
+          "body": "If you remember one thing: **metadata moves, settings stay, labels speak.** Metadata records deploy and tests see them, but DML can't save them. Custom setting data stays in its org, so tests must insert it. Labels talk to each user in their own language. A value that differs per profile or user? A Hierarchy custom setting."
         }
       ],
       "check": [
