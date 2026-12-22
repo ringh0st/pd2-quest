@@ -13,15 +13,15 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "When you save a record, Salesforce doesn't just store it. It runs a fixed line of steps: flows, triggers, rules, then the save. This line is the **order of execution**. Knowing it tells you which automation sees which value, and why some code runs twice."
+          "body": "Every loaf at Pip's Bakery passes the same stations in the same order. When you save a record, Salesforce doesn't just store it. It runs a fixed line of steps: flows, triggers, rules, then the save. This line is the **order of execution**. Knowing it tells you which automation sees which value, and why some code runs twice."
         },
         {
           "type": "tip",
-          "title": "A car wash",
+          "title": "The morning line",
           "picture": true,
-          "body": "Ever watched a car go through a car wash? Every car passes the same stations in the same order: rinse, soap, brush, dry. Each station only sees what the earlier ones did. The twist: a workflow field update, or a flow that updates the same record, sends the car back through some stations again.",
-          "art": "auto-order-carwash",
-          "alt": "A car wash tunnel with four stations in a row, rinse, soap, brushes and dryer, while a dashed loop sends a clean car from the exit back to the waving attendant at the start."
+          "body": "Every loaf in Pip's bakery passes the same stations in the same order: mix, rise, bake, glaze. Each station only sees what the earlier ones did. That's the **order of execution**. The twist: if a glazed loaf needs one more touch, Ollie carries it back through some stations, just as a flow that updates the same record sends it round again.",
+          "art": "auto-morning-line",
+          "alt": "Pip watches with folded arms as loaves move along a four-station bakery line, while Ollie carries one glazed loaf back from the glaze station to the oven."
         },
         {
           "type": "list",
@@ -138,15 +138,15 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Trigger code must work for 1 record or 200 at once. It also needs a clear order, so nothing surprises you. A **trigger framework** is a simple pattern: one small trigger per object hands all the work to a class. It keeps code tidy, testable and bulk-safe."
+          "body": "Pip's counter can get 1 customer or 200 at once. Trigger code must work for 1 record or 200 at once. It also needs a clear order, so nothing surprises you. A **trigger framework** is a simple pattern: one small trigger per object hands all the work to a class. It keeps code tidy, testable and bulk-safe."
         },
         {
           "type": "tip",
-          "title": "One host at the door",
+          "title": "One order desk",
           "picture": true,
-          "body": "You walk into a restaurant, and one host greets every guest at the door and seats them in order. Now imagine three hosts shouting at once: chaos. That's why you want one trigger per object.",
-          "art": "auto-trigger-host",
-          "alt": "Inside a cosy restaurant, one smiling host by a wooden podium holds menus and gestures toward a set table, while two guests wait in a neat line by the glass door."
+          "body": "At Pip's counter, Ollie alone takes every order and passes each slip to the right tray, in order. Now imagine three clerks shouting orders at once: chaos. That's why you want one trigger per object, with one handler that passes the work on.",
+          "art": "auto-order-desk",
+          "alt": "Ollie calmly files order slips into bread, cake and coffee trays at one desk while Pip, Juno and other customers queue; a faded back room shows shouting chaos."
         },
         {
           "type": "list",
@@ -256,15 +256,15 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Some work is too slow, or not allowed, during a save. Calling another system from a trigger is one example. **Asynchronous Apex** (code that runs a bit later, in its own transaction) moves that work out. The user doesn't wait, and the job gets its own, often higher, limits. `@future` and Queueable are the two simplest ways."
+          "body": "Pip delivers later, not mid-bake. Some work is too slow, or not allowed, during a save. A callout from a trigger is one example. **Asynchronous Apex** (code that runs a bit later, in its own transaction) moves that work out. The user doesn't wait, and the job gets its own, often higher, limits. `@future` and Queueable are the two simplest ways."
         },
         {
           "type": "tip",
-          "title": "A paper plane and a train",
+          "title": "A note or a tracked delivery",
           "picture": true,
-          "body": "A **future method** is a paper plane: you throw it and it's gone, with no tracking number. A **Queueable** is a little train. You get a **job Id** like a ticket, the wagons carry real cargo (**sObjects**), and the engine can hook on the next wagon. Neither one promises an exact start time.",
-          "art": "auto-queueable-train",
-          "alt": "A paper plane flies off alone along a looping dashed trail, while a little steam train pulls two wagons of tagged parcels toward an empty wagon waiting to hook on."
+          "body": "A **future method** is Ollie's paper-plane note: thrown, and gone, with no tracking number. A **Queueable** is Juno's delivery trailer. You get a **job Id** like a ticket, it carries real loaves (**sObjects**), and the next trailer can hook on behind. Neither one promises an exact start time.",
+          "art": "auto-tracked-delivery",
+          "alt": "By the back door, Ollie lets a paper-plane note fly off untracked, while Juno and Pip load bread into a ticketed bicycle trailer with a second trailer chained behind."
         },
         {
           "type": "code",
@@ -379,15 +379,15 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Sometimes a Queueable crashes. It hits an **uncaught exception** or a governor limit. Its DML rolls back, and try/catch can't catch limit errors. A **Transaction Finalizer** is a class that runs after the Queueable ends, success or failure. It lets you log the problem or retry."
+          "body": "Sometimes a delivery goes wrong, and sometimes a Queueable crashes. It hits an **uncaught exception** or a governor limit. Its DML rolls back, and try/catch can't catch limit errors. A **Transaction Finalizer** is a class that runs after the Queueable ends, success or failure. It lets you log the problem or retry."
         },
         {
           "type": "tip",
-          "title": "The cleanup crew after a party",
+          "title": "The closing checklist",
           "picture": true,
-          "body": "Picture the cleanup crew after a party. It shows up when the party ends, even if the party crashed. It writes down what happened and can book one new party. What it can't do is save the party's work: the Queueable's DML is already rolled back.",
-          "art": "auto-finalizer-cleanup",
-          "alt": "A cleaner in an apron and cap writes notes on a clipboard in a party room after a crashed party, beside a toppled cake and chair, with a new party circled on the calendar."
+          "body": "A delivery went wrong: the cake box hit the floor. Ollie still does the closing checklist. He writes down what happened and can pin one new order for tomorrow. What he can't do is un-drop the cake: the Queueable's DML is already rolled back. That checklist is the **Transaction Finalizer**.",
+          "art": "auto-closing-checklist",
+          "alt": "One evening, Ollie fills in a closing checklist and pins one new order slip by the door, beside a dropped cake box nobody touches, while Pip and Juno look on."
         },
         {
           "type": "code",
@@ -502,15 +502,15 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Some jobs touch millions of records. No single transaction can do that: limits cap queries, rows and CPU time. **Batch Apex** splits the records into chunks and runs each chunk as its own transaction. **Schedulable Apex** starts code at a set time, like every night at 2 AM. Use Batch for big data; use a Queueable for smaller jobs."
+          "body": "Some jobs are a whole night's baking: millions of records. No single transaction can do that: limits cap queries, rows and CPU time. **Batch Apex** splits the records into chunks and runs each chunk as its own transaction. **Schedulable Apex** starts code at a set time, like every night at 2 AM. Use Batch for big data; use a Queueable for smaller jobs."
         },
         {
           "type": "tip",
-          "title": "A bakery with one small oven",
+          "title": "The night bake",
           "picture": true,
-          "body": "It works like a bakery with one small oven and a huge pile of dough. It bakes one tray (chunk) at a time, and each tray gets a fresh oven (fresh governor limits), so a burnt tray doesn't ruin the others. Schedulable is the timer that lights the oven at night. One catch: trays share nothing unless you add `Database.Stateful`.",
-          "art": "auto-batch-bakery",
-          "alt": "At night, a baker slides one tray of buns into a small brick oven with a long peel, beside a huge mound of dough, an alarm clock and one burnt tray set apart."
+          "body": "Pip has one small oven and a huge pile of dough. She bakes one tray (chunk) at a time, and each tray gets a fresh oven (fresh governor limits), so a burnt tray doesn't ruin the others. Schedulable is the timer that lights the oven at night. One catch: trays share nothing unless you add `Database.Stateful`, like a tally board on the wall.",
+          "art": "auto-night-bake",
+          "alt": "At night in the bakery, Pip slides one tray of dough into a small oven while finished buns cool on a rack and one burnt tray sits apart."
         },
         {
           "type": "code",
@@ -618,15 +618,15 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Salesforce gives you several ways to run code later, and the exam loves asking which to pick. Why it matters: the wrong tool hits a limit (too many rows, too many jobs) or can't do the job at all (no callouts, no records as input). Look for the clues: how much data, what inputs, a set time, or many listeners."
+          "body": "Like Pip's ways to deliver, Salesforce has several ways to run code later, and the exam loves asking which to pick. Why it matters: the wrong tool hits a limit (too many rows, too many jobs) or can't do the job at all (no callouts, no records as input). Clues: how much data, what inputs, a set time, or many listeners."
         },
         {
           "type": "tip",
-          "title": "Ways to send things across town",
+          "title": "Ways to deliver",
           "picture": true,
-          "body": "How would you send something across town? A postcard is quick and simple (future). A tracked parcel hands off to the next stop (Queueable). A moving truck carries huge loads (Batch). An alarm clock starts things on time (Schedulable). And a radio show reaches anyone tuned in (Platform Events).",
-          "art": "auto-async-delivery",
-          "alt": "A bird's-eye town map shows five ways to send things: a winged postcard over the roofs, a van stopping house to house, a big moving truck, a ringing alarm clock and a radio tower."
+          "body": "How does something leave Pip's Bakery? A quick note is simple (future). Juno's tracked parcel hands off to the next stop (Queueable). The big van carries huge loads (Batch). An alarm clock starts the bake on time (Schedulable). And the shop bell tells the whole street at once (Platform Events).",
+          "art": "auto-ways-to-deliver",
+          "alt": "Pip points at a town map on the bakery table showing five ways to deliver, a note, a tracked bike, a van, a clock and a bell, while Juno watches."
         },
         {
           "type": "list",
@@ -729,15 +729,15 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A **platform event** is a message one part of your system sends out for others to hear. The sender doesn't know who is listening. Listeners can be Apex, flows, LWC or outside systems. Why it matters: when a team adds a new reaction, they add a listener, and the sender's code doesn't change. The pieces stay loosely tied together."
+          "body": "Like Pip's shop bell, a **platform event** is a message one part of your system sends out for others to hear. The sender doesn't know who is listening. Listeners can be Apex, flows, LWC or outside systems. Why it matters: when a team adds a new reaction, they add a listener, and the sender's code doesn't change. The pieces stay loosely tied together."
         },
         {
           "type": "tip",
-          "title": "A radio station",
+          "title": "The fresh-bread bell",
           "picture": true,
-          "body": "A platform event is a radio broadcast. The tower sends it once and moves on, and every radio tuned in (a trigger, a flow, an LWC) reacts in its own way. Nobody phones each listener. Unlike a recorded show, you can't edit or look up a broadcast later: events can't be updated or queried like records.",
-          "art": "auto-events-radio",
-          "alt": "At night a radio tower on a hill sends out one broadcast of wide waves, and in three lit windows a dancer, a writer and a dog each react to their own radio."
+          "body": "When the bread comes out, Pip rings the shop bell once. Everyone on the street who hears it (a trigger, a flow, an LWC) reacts in their own way, and nobody gets a phone call. That's a **platform event**. Unlike an order in the book, you can't edit or look up a ring later: events can't be updated or queried like records.",
+          "art": "auto-bread-bell",
+          "alt": "Pip rings a brass bell in the bakery doorway while a café owner opens his shutters, a child runs over and Juno turns their bicycle around."
         },
         {
           "type": "code",
@@ -845,15 +845,15 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "**Change Data Capture (CDC)** tells other systems when records change. Salesforce sends a change event each time a record is created, updated, deleted or undeleted. You just **select the objects** in Setup. No publishing code. Why it matters: a data warehouse or ERP can stay in sync in near real time, without polling Salesforce for changes every hour."
+          "body": "Like the café next door following Pip's orders, **Change Data Capture (CDC)** tells other systems when records change. Salesforce sends a change event each time a record is created, updated, deleted or undeleted. You just **select the objects** in Setup. No publishing code. Why it matters: a data warehouse or ERP can stay in sync in near real time, without asking Salesforce every hour."
         },
         {
           "type": "tip",
-          "title": "A diary Salesforce keeps",
+          "title": "The order ledger",
           "picture": true,
-          "body": "Picture a diary that Salesforce keeps for you. Every change to a chosen object gets an entry, and other systems read it to stay in sync. Only committed changes make it onto the page, though. A rolled-back change leaves no entry.",
-          "art": "auto-cdc-diary",
-          "alt": "Close-up of a desk in lamplight: a hand writes a new entry in an open diary, a dotted line links the page to a laptop showing the same list, and crumpled pages sit aside."
+          "body": "Ollie writes every order change in the bakery's ledger, and the café next door reads the same pages to keep its own list in sync. That's **Change Data Capture (CDC)**. Only finished orders make it onto the page, though. A torn-up order slip (a rolled-back change) leaves no entry.",
+          "art": "auto-order-ledger",
+          "alt": "In the back office Ollie writes a new order into a big ledger while a café owner reads a copy through the hatch; a crossed-out, torn slip lies aside."
         },
         {
           "type": "list",
@@ -963,15 +963,15 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A **callout** is your Apex calling another system over the internet, like a tax or shipping service. You send a request and wait for the answer. While Apex waits, the user often waits too. That's why Salesforce limits how many calls you make and how long you wait, and why slow calls belong in async Apex."
+          "body": "Pip phones the mill when flour runs low. A **callout** is your Apex calling another system over the internet, like a tax or shipping service. You send a request and wait for the answer. While Apex waits, the user often waits too. That's why Salesforce limits how many calls you make and how long you wait, and why slow calls belong in async Apex."
         },
         {
           "type": "tip",
-          "title": "Phoning a shop from your desk",
+          "title": "Phoning the mill",
           "picture": true,
-          "body": "You're phoning a shop from your desk. A **Named Credential** is the saved contact: number plus login, so the password never sits on a sticky note. The rule Salesforce adds: you can't phone while unsaved work sits on your desk (pending DML).",
-          "art": "auto-callout-phone",
-          "alt": "A woman at a tidy desk phones a corner shop, pointing at a contact card with a shop, phone, key and hidden password, while a crossed-out sticky note lies in the bin."
+          "body": "Pip phones the flour mill from the bakery wall. A **Named Credential** is the saved speed-dial contact: number plus login, so the password never sits on a sticky note. The rule Salesforce adds: she must clear the counter first, because you can't phone while unsaved work sits on it (pending DML).",
+          "art": "auto-phoning-mill",
+          "alt": "Pip phones the flour mill on a wall phone, a windmill in her speech bubble, a key card beside it, her counter clear and dough covered aside."
         },
         {
           "type": "code",
@@ -1075,15 +1075,15 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Sometimes outside systems need to call **into** Salesforce and run your logic. You can turn an Apex class into a web service. **Apex REST** uses URLs and JSON. **Apex SOAP** uses a WSDL contract and XML. When? The standard APIs already create and read records. Build your own only for custom logic, like creating an order and its lines in one transaction."
+          "body": "Like customers at Pip's street hatch, outside systems sometimes call **into** Salesforce and run your logic. An Apex class can be a web service. **Apex REST** uses URLs and JSON. **Apex SOAP** uses a WSDL contract and XML. Standard APIs already create and read records, so build your own only for custom logic, like creating an order and its lines in one transaction."
         },
         {
           "type": "tip",
-          "title": "A drive-through window",
+          "title": "The order hatch",
           "picture": true,
-          "body": "Ever ordered at a drive-through? The menu board (`urlMapping` or WSDL) says what you can order. The window must face the street (`global`), and it's always open, with no setup needed (`static`). You decide what to hand back, including the status code.",
-          "art": "auto-rest-drivethru",
-          "alt": "A drive-through at dusk seen from above: a pink car parked alongside the lit service window, the driver taking a ticked bag from the worker, a menu board behind and a moon-and-sun sign."
+          "body": "Pip's bakery has a hatch on the street. The menu board beside it (`urlMapping` or WSDL) says what you can order. The hatch must face the street (`global`), and it's always open, with no setup needed (`static`). Ollie decides what to hand back, including the status code.",
+          "art": "auto-order-hatch",
+          "alt": "Ollie hands a paper bag of bread out of an open street hatch to an older customer, beside an icon menu board and a sun-and-moon always-open sign."
         },
         {
           "type": "code",
@@ -1204,15 +1204,15 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Admins build lots of automation in **Flow**, a point-and-click tool. Sometimes Flow needs something it can't do alone, like complex math or a callout. An **invocable method** is Apex that Flow can call like any other action. Why it matters: admins keep owning the process; developers write only the hard part. The exam asks when to pick Flow and when to pick code."
+          "body": "Like Pip's cake kit, **Flow** (the admins' point-and-click tool) does a lot. Sometimes Flow needs something it can't do alone, like complex math or a callout. An **invocable method** is Apex that Flow can call like any other action. Admins keep owning the process; developers write only the hard part. The exam asks when to pick Flow and when to pick code."
         },
         {
           "type": "tip",
-          "title": "A custom LEGO brick",
+          "title": "The custom cake topper",
           "picture": true,
-          "body": "It works like LEGO. Flow is the set, Apex is a custom-made brick, and an invocable method is a brick shaped to snap into the set. The surprise: Flow hands your brick a whole bag of requests at once, not one at a time.",
-          "art": "auto-invocable-bricks",
-          "alt": "A hand lowers a small golden toy brick marked with code braces into a matching brick-sized gap in a pastel brick wall, while a cloth bag spills a heap of envelopes beside it."
+          "body": "Pip decorates cakes with a kit of standard pieces: that's Flow. When the kit can't do something, she makes a custom topper shaped to fit its slot: an invocable method, Apex made to snap into Flow. The surprise: Flow hands her a whole tray of cakes at once, not one at a time, so your method gets a bag of requests.",
+          "art": "auto-cake-topper",
+          "alt": "Pip fits a custom puzzle-shaped topper into a decorating kit's slot while Ollie slides in a tray of six cakes and Juno looks on."
         },
         {
           "type": "code",
@@ -1322,15 +1322,15 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Plain `insert` or `update` is all-or-nothing: one bad row and every row rolls back. The `Database` class gives you more control. You can save the good rows and report the bad ones, undo part of your work, and build queries at run time. Why care? Imports and integrations rarely have perfect data. The risk: careless run-time queries can let users inject their own SOQL."
+          "body": "Juno skips bad addresses, but plain `insert` or `update` is all-or-nothing: one bad row and every row rolls back. The `Database` class gives you more control. Save the good rows and report the bad, undo part of your work, build queries at run time. Imports rarely have perfect data. The risk: careless run-time queries can let users inject their own SOQL."
         },
         {
           "type": "tip",
-          "title": "A teacher grading tests",
+          "title": "Checking the delivery list",
           "picture": true,
-          "body": "Plain DML is a strict teacher: one wrong test and the whole stack goes in the bin. `Database.insert(list, false)` grades each test alone and returns notes on the bad ones. Two catches: nobody reads those notes unless you check the results, and a failed test never gets a record Id.",
-          "art": "auto-dml-grading",
-          "alt": "Top-down view of a teacher's desk: a hand ticks one test at a time, graded sheets line up with one cross and a sticky note, while a crossed-out stack slides into the bin."
+          "body": "Plain DML is a strict rule: one bad address and Juno's whole delivery run is cancelled. `Database.insert(list, false)` delivers the good ones and notes the failures. Two catches: nobody reads those notes unless you check the results, and a failed delivery never gets a receipt (record Id).",
+          "art": "auto-delivery-list",
+          "alt": "Juno checks a delivery list at the bakery's back door: most rows ticked, two crossed with notes, their crates set aside while good crates sit on the trailer."
         },
         {
           "type": "code",

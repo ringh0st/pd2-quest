@@ -23,9 +23,8 @@ function LessonStyleSettings() {
     <details className="disclosure lesson-style-settings">
       <summary><Icon name="sparkles" /> <span className="grow">Lesson style: <strong>{styleName(style)}</strong></span> <Icon name="down" className="disclosure-chev" /></summary>
       <div className="stack-s" style={{ marginTop: 10 }}>
-        {worlds.length > 0
-          ? <p className="small muted">Used in {worlds.join(', ')} for now. More worlds soon.</p>
-          : <p className="small muted">Coming to this exam’s lessons soon.</p>}
+        {worlds.length === 0 && <p className="small muted">This exam’s lessons always show every part.</p>}
+        {worlds.length > 0 && worlds.length < sections.length && <p className="small muted">Used in {worlds.join(', ')}.</p>}
         <LessonStyleEditor style={style} onChange={(v) => updateSettings({ lessonStyle: v, styleAsked: true })} />
         <a className="btn small" href="#/style?then=/settings"><Icon name="review" /> Retake the questions</a>
       </div>

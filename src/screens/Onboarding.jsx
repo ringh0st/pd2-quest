@@ -40,7 +40,8 @@ export function Onboarding() {
     sfx.levelUp(); haptic('success');
     updateSettings(FEEL_PRESETS[feel].settings);
     setState({ onboarded: true, dailyGoal: goal, name: name.trim(), examDate: date });
-    replace(`/style?then=${to}`); // a few questions on how they like to learn, then the first lesson
+    // a few questions on how they like to learn, then the first lesson (in exams whose lessons use a style)
+    replace(sections.some((sec) => sec.world?.lessonStyle) ? `/style?then=${to}` : to);
   };
 
   return (
