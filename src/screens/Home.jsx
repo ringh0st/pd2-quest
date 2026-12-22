@@ -23,6 +23,7 @@ import { openStartMenu } from '../lib/startMenu.js';
 import { track } from '../lib/track.js';
 import { hasBackend } from '../lib/backend.js';
 import { TopPromo } from '../components/game/TopPromo.jsx';
+import { StyleOffer } from '../components/style/StyleOffer.jsx';
 import { awayDays } from '../components/StartSmall.jsx';
 import { StudyPlanCard } from '../components/plan/StudyPlanCard.jsx';
 import { Icon } from '../components/icons/Icon.jsx';
@@ -163,6 +164,8 @@ export function Home() {
         </div>
 
       </motion.section>
+
+      <StyleOffer />
 
       {hasBackend() && <TopPromo {...enter(3)} />}
 

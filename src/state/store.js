@@ -29,6 +29,8 @@ export const DEFAULT_SETTINGS = {
   textScale: 1,           // 0.9 .. 1.3
   sprintSize: 5,
   focusMinutes: 10,
+  lessonStyle: null,      // which lesson parts show (engine/lessonStyle.js); null = everything, not chosen yet
+  styleAsked: false,      // the lesson-style quiz was offered (taken or skipped)
 };
 
 export function initialState() {

@@ -30,6 +30,8 @@ import { AdminEditButton } from '../components/admin/AdminEditButton.jsx';
 import { ExampleList, FormTable } from '../components/language/LanguageCards.jsx';
 import { useContentVersion } from '../hooks/useContentVersion.js';
 import { artUrl } from '../lib/art.js';
+import { useStore } from '../state/store.js';
+import { FULL_STYLE, normalizeStyle, visibleCardIndexes, styleName } from '../engine/lessonStyle.js';
 
 const KIND_LABEL = {
   text: '', code: 'Code', list: '',
@@ -74,14 +76,30 @@ function CardContent({ card, glossary, tools }) {
 export function Lesson({ id, startCard }) {
   useStudyScreen();
   const lesson = lessonById[id];
+  // The learner's lesson style (engine/lessonStyle.js), in worlds whose lessons are ready for it
+  const savedStyle = useStore((st) => st.settings.lessonStyle);
+  const styled = !!(lesson && sectionById[lesson.section]?.world?.lessonStyle);
+  const style = styled ? normalizeStyle(savedStyle) : FULL_STYLE;
+  const linkedCard = startCard !== undefined && !Number.isNaN(Number(startCard)) ? Number(startCard) : null;
+  // Parts the style hides come back with one tap; a feedback link to a hidden card shows them all
+  const [showAll, setShowAll] = useState(() => linkedCard !== null && lesson && !visibleCardIndexes(lesson.cards, style).includes(linkedCard));
+  const order = useMemo(() => (lesson ? (showAll ? lesson.cards.map((_, k) => k) : visibleCardIndexes(lesson.cards, style)) : []), [lesson, showAll, style.story, style.explain, style.code, style.traps, style.summary]); // eslint-disable-line react-hooks/exhaustive-deps
   // Pick up where you left off: the card you were on, or the quick check mid-way.
   const [saved] = useState(() => (lesson ? loadRun(lesson.id) : null));
-  const [phase, setPhase] = useState(() => (startCard === undefined && saved?.phase === 'check' && saved.runner ? 'check' : 'cards')); // cards | check | done
-  // A feedback link (#/go/…/card/…) opens a given card; otherwise pick up where you left off
+  // Questions first: the quick check runs before the cards, and its result gives the stars at the end
+  const [preResult, setPreResult] = useState(() => saved?.preResult ?? null);
+  const [phase, setPhase] = useState(() => {
+    if (linkedCard !== null) return 'cards';
+    if (saved?.phase === 'check' && saved.runner) return saved.pre ? 'pre' : 'check';
+    if (saved?.phase === 'cards') return 'cards';
+    return style.quizFirst && lesson?.check?.length ? 'pre' : 'cards';
+  }); // pre | cards | check | done
+  // A feedback link (#/go/…/card/…) opens a given card (lesson.cards index); otherwise pick up where you left off.
+  // `i` is the place in `order`, the cards this style shows.
   const [i, setI] = useState(() => {
-    const last = (lesson?.cards.length ?? 1) - 1;
-    if (startCard !== undefined && !Number.isNaN(Number(startCard))) return Math.max(0, Math.min(Number(startCard), last));
-    return saved?.phase === 'cards' ? Math.min(saved.i ?? 0, last) : 0;
+    const want = linkedCard ?? (saved?.phase === 'cards' ? (saved.ci ?? saved.i ?? 0) : 0);
+    const k = order.findIndex((c) => c >= want);
+    return k < 0 ? Math.max(0, order.length - 1) : k;
   });
   const [resumeRunner, setResumeRunner] = useState(() => (saved?.phase === 'check' ? saved.runner : null));
   const [dir, setDir] = useState(1);
@@ -103,8 +121,10 @@ export function Lesson({ id, startCard }) {
   const swipe = useSwipe((d) => keyMove.current?.(d), reduced);
   if (!lesson) return <main className="screen"><p>Lesson not found.</p></main>;
   const sec = sectionById[lesson.section];
-  const cards = lesson.cards;
-  const card = cards[i];
+  const cards = order.map((k) => lesson.cards[k]);
+  const ci = order[i] ?? 0; // this card's index in lesson.cards (feedback, admin edits and saved runs use it)
+  const card = lesson.cards[ci];
+  const hiddenCount = lesson.cards.length - order.length;
   const checks = resumeRunner ? questionsFor(resumeRunner) : lesson.check.map((q) => questionById[q]).filter(Boolean);
 
   const move = (d) => {
@@ -113,13 +133,14 @@ export function Lesson({ id, startCard }) {
     sfx.flip(); haptic('light');
     if (n >= cards.length) {
       earn(5);
+      if (preResult) { finish(preResult); return; }
       if (checks.length) saveRun(lesson.id, { phase: 'check', runner: null });
       setPhase(checks.length ? 'check' : 'done');
       if (!checks.length) finish({ right: 0, total: 0 });
       return;
     }
     setDir(d); setI(n); setTerm(null);
-    saveRun(lesson.id, { phase: 'cards', i: n });
+    saveRun(lesson.id, { phase: 'cards', ci: order[n], preResult });
   };
   keyMove.current = move;
 
@@ -134,7 +155,23 @@ export function Lesson({ id, startCard }) {
     setSummary({ ...result, firstTime, stars, ...saved });
     setPhase('done');
   };
-  const restart = () => { clearRun(lesson.id); setResumeRunner(null); setI(0); setDir(1); setSummary(null); setPhase('cards'); };
+  const restart = () => { clearRun(lesson.id); setResumeRunner(null); setPreResult(null); setI(0); setDir(1); setSummary(null); setPhase(style.quizFirst && checks.length ? 'pre' : 'cards'); };
+  const showHidden = () => { sfx.tap(); const keep = ci; setShowAll(true); setI(keep); };
+
+  if (phase === 'pre') {
+    return (
+      <main className="screen focus" id="main">
+        <h1 className="small muted center" style={{ fontSize: 'var(--fs-small)' }}>Questions first · {checks.length} questions</h1>
+        <p className="small center pre-note"><Icon name="bolt" /> Guess before the lesson. Wrong answers are fine: the cards explain them next.</p>
+        <PracticeRunner
+          questions={checks} requeue={false} initial={resumeRunner}
+          onProgress={(runner) => saveRun(lesson.id, { phase: 'check', runner, pre: true })}
+          onExit={(to) => go(to ?? `/world/${sec.id}`)}
+          onDone={(result) => { setPreResult(result); setResumeRunner(null); setI(0); setPhase('cards'); saveRun(lesson.id, { phase: 'cards', ci: order[0], preResult: result }); }}
+        />
+      </main>
+    );
+  }
 
   if (phase === 'check') {
     return (
@@ -199,7 +236,7 @@ export function Lesson({ id, startCard }) {
         {/* Only the new card animates in; the old one leaves at once. (An exit animation overlapping the new card
             could flash the old card back for a frame on a phone, which read as a shake.) */}
         <motion.article
-          key={i}
+          key={ci}
           className={`lesson-card is-${card.type}`}
           initial={reduced ? { opacity: 0 } : { opacity: 0, x: dir * 60 }}
           animate={{ opacity: 1, x: 0 }}
@@ -210,11 +247,18 @@ export function Lesson({ id, startCard }) {
           onDragEnd={(_, info) => { if (info.offset.x < -70) move(1); else if (info.offset.x > 70) move(-1); }}
           {...swipe}
         >
-          <CardContent card={card} glossary={glossary} tools={<><SpeakButton label="Read this card aloud" text={cardSpeech(card)} /><FeedbackButton kind="card" where={{ id: lesson.id, card: i }} label="Report a problem with this card" /><AdminEditButton kind="card" id={lesson.id} card={i} /></>} />
+          <CardContent card={card} glossary={glossary} tools={<><SpeakButton label="Read this card aloud" text={cardSpeech(card)} /><FeedbackButton kind="card" where={{ id: lesson.id, card: ci }} label="Report a problem with this card" /><AdminEditButton kind="card" id={lesson.id} card={ci} /></>} />
         </motion.article>
       </div>
       {/* Right under the card, so opening a word's meaning below never moves them */}
       <div className="dots" aria-hidden="true">{cards.map((_, k) => <span key={k} className={k === i ? 'on' : ''} />)}</div>
+      {hiddenCount > 0 && i + 1 >= cards.length && (
+        <p className="small center hidden-parts">
+          Your lesson style ({styleName(style)}) hid {hiddenCount} card{hiddenCount === 1 ? '' : 's'}.{' '}
+          <button type="button" className="link-btn" onClick={showHidden}>Show them</button>{' · '}
+          <a href="#/settings">Change style</a>
+        </p>
+      )}
       <p className="small muted center"><span className="hint-touch">Swipe or tap the buttons</span><span className="hint-keys">Drag the card with the mouse, or use the ← → keys or the buttons</span></p>
 
       {matcher && (
@@ -225,7 +269,7 @@ export function Lesson({ id, startCard }) {
                 <Icon name="idea" className="ic-gold" />
                 <strong className="grow">{shownTerm.term}</strong>
                 <SpeakButton label={`Read “${shownTerm.term}” aloud`} text={termSpeech(shownTerm)} />
-                <FeedbackButton kind="term" where={{ id: lesson.id, card: i, term: shownTerm.term }} label={`Report a problem with the meaning of “${shownTerm.term}”`} />
+                <FeedbackButton kind="term" where={{ id: lesson.id, card: ci, term: shownTerm.term }} label={`Report a problem with the meaning of “${shownTerm.term}”`} />
                 <AdminEditButton kind="term" id={lesson.id} card={term} />
                 <button type="button" className="icon-btn" onClick={() => setTerm(null)} aria-label="Close the meaning"><Icon name="close" /></button>
               </div>
@@ -240,7 +284,7 @@ export function Lesson({ id, startCard }) {
       <div className="sticky-actions" style={{ gridTemplateColumns: '1fr 2fr' }}>
         <button className="btn" onClick={() => move(-1)} disabled={i === 0}><Icon name="back" /> Back</button>
         <button className="btn primary" onClick={() => move(1)}>{i + 1 >= cards.length
-          ? (checks.length ? <>Quick check <Icon name="bolt" fill /></> : <>Finish <Icon name="party" /></>)
+          ? (checks.length && !preResult ? <>Quick check <Icon name="bolt" fill /></> : <>Finish <Icon name="party" /></>)
           : <>Next <Icon name="next" /></>}</button>
         <nav className="leave-row" style={{ gridColumn: '1 / -1', marginTop: 0 }} aria-label="Take a break">
           <span className="small muted">Take a break:</span>

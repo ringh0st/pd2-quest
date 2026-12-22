@@ -177,3 +177,34 @@ test('mock-only questions stay out of practice until seen, and mocks use them fi
   const mock = buildExam(secs, { count: 5 });
   assert.ok(mock.every((q) => q.mockOnly), mock.map((q) => q.id).join());
 });
+
+// ---- lesson style ----
+import { visibleCardIndexes, normalizeStyle, togglePart, styleFromAnswers, roleOf, FULL_STYLE } from '../src/engine/lessonStyle.js';
+
+test('lesson style: every part shows by default, and the key-idea card always shows', () => {
+  const cards = [
+    { type: 'text', title: 'In plain words' }, { type: 'tip', title: 'A scene', picture: true },
+    { type: 'code', title: 'Try it' }, { type: 'list', title: 'How' }, { type: 'trap' }, { type: 'tip', title: 'Remember it' },
+  ];
+  assert.deepEqual(visibleCardIndexes(cards, null), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(cards.map((c, k) => roleOf(c, k, cards)), ['core', 'story', 'code', 'explain', 'traps', 'summary']);
+  const short = { story: false, explain: false, code: false, traps: true, summary: true };
+  assert.deepEqual(visibleCardIndexes(cards, short), [0, 3, 4, 5]); // no teaching part left, so explanations come back
+  assert.deepEqual(visibleCardIndexes(cards, { ...short, story: true }), [0, 1, 4, 5]);
+});
+
+test('lesson style: the last teaching part cannot be switched off, and bad saves are made safe', () => {
+  const onlyStory = { ...FULL_STYLE, explain: false, code: false };
+  assert.equal(togglePart(onlyStory, 'story').story, true);
+  assert.equal(togglePart(onlyStory, 'traps').traps, false);
+  assert.equal(normalizeStyle({ story: false, explain: false, code: false }).explain, true);
+  assert.deepEqual(normalizeStyle('nonsense'), FULL_STYLE);
+});
+
+test('lesson style: quiz answers suggest a style', () => {
+  assert.deepEqual(styleFromAnswers({}), FULL_STYLE);
+  const pass = styleFromAnswers({ helps: 'clear', amount: 'needed', order: 'before', known: 'used' });
+  assert.equal(pass.story, false); assert.equal(pass.quizFirst, true); assert.equal(pass.traps, true);
+  assert.equal(styleFromAnswers({ helps: 'doing', amount: 'needed' }).code, true);
+  assert.equal(styleFromAnswers({ helps: 'story', order: 'after' }).story, true);
+});

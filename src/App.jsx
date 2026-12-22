@@ -37,6 +37,7 @@ import { THEMES } from './game/economy.js';
 import { Lesson } from './screens/Lesson.jsx';
 import { Sprint } from './screens/Sprint.jsx';
 import { Onboarding } from './screens/Onboarding.jsx';
+import { StyleQuiz } from './screens/StyleQuiz.jsx';
 import { scrollToTop } from './lib/scroller.js';
 import { setMusicSettings } from './audio/music.js';
 import { setPreferredVoice } from './lib/speech.js';
@@ -55,7 +56,7 @@ import { startReplyCheck } from './lib/feedbackReplies.js';
 import { ReviewBar } from './components/admin/ReviewBar.jsx';
 import { CoinFlightLayer } from './components/game/CoinFlightLayer.jsx';
 
-const FOCUS_ROUTES = /^\/(lesson|sprint|welcome|play|bolt|placement)/;
+const FOCUS_ROUTES = /^\/(lesson|sprint|welcome|style|play|bolt|placement)/;
 
 function useApplySettings() {
   const st = useStore((s) => s.settings);
@@ -108,6 +109,7 @@ function Screen({ route }) {
     case 'top': return <Top />;
     case 'write': return <WritingDesk id={b} key={b ?? 'list'} />;
     case 'welcome': return <Onboarding />;
+    case 'style': return <StyleQuiz then={route.query.then} />;
     case 'plan': return <Plan />;
     case 'go': return <GoTo parts={route.parts} query={route.query} key={route.path} />;
     case 'placement': return <Placement a={b} b={route.parts[2]} key={route.path} />;
@@ -118,7 +120,7 @@ function Screen({ route }) {
 const TITLES = {
   '': 'Home', map: 'Adventure map', learn: 'Adventure map', world: 'World', section: 'World', play: 'Level', shop: 'Shop', bolt: 'Daily Bolt',
   lesson: 'Lesson', sprint: 'Practice sprint', cards: 'Flashcards', exam: 'Exam simulator', me: 'Me', settings: 'Settings',
-  resources: 'Resources', welcome: 'Welcome', placement: 'Placement', plan: 'Study plan', playground: 'Playground', inbox: 'Feedback inbox', top: 'Top players', write: 'Writing desk',
+  resources: 'Resources', welcome: 'Welcome', style: 'Lesson style', placement: 'Placement', plan: 'Study plan', playground: 'Playground', inbox: 'Feedback inbox', top: 'Top players', write: 'Writing desk',
 };
 
 /** On every screen change: a page title for the tab/screen reader, and focus on the new screen's heading. */

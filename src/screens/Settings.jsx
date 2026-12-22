@@ -11,6 +11,27 @@ import { useFeedback } from '../components/Feedback.jsx';
 import { ReminderSettings } from '../components/ReminderSettings.jsx';
 import { iconOption, LookSettings, ReadingSettings, SoundSettings } from '../components/settings/SettingsGroups.jsx';
 import { Icon } from '../components/icons/Icon.jsx';
+import { LessonStyleEditor } from '../components/style/LessonStyleEditor.jsx';
+import { styleName } from '../engine/lessonStyle.js';
+import { sections, themeOf } from '../data/index.js';
+
+/** Study profile → Lesson style: the parts lessons show, and the quiz again. */
+function LessonStyleSettings() {
+  const style = useStore((s) => s.settings.lessonStyle);
+  const worlds = sections.filter((sec) => sec.world?.lessonStyle).map((sec) => themeOf(sec.id).name);
+  return (
+    <details className="disclosure lesson-style-settings">
+      <summary><Icon name="sparkles" /> <span className="grow">Lesson style: <strong>{styleName(style)}</strong></span> <Icon name="down" className="disclosure-chev" /></summary>
+      <div className="stack-s" style={{ marginTop: 10 }}>
+        {worlds.length > 0
+          ? <p className="small muted">Used in {worlds.join(', ')} for now. More worlds soon.</p>
+          : <p className="small muted">Coming to this exam’s lessons soon.</p>}
+        <LessonStyleEditor style={style} onChange={(v) => updateSettings({ lessonStyle: v, styleAsked: true })} />
+        <a className="btn small" href="#/style?then=/settings"><Icon name="review" /> Retake the questions</a>
+      </div>
+    </details>
+  );
+}
 
 
 export function Settings() {
@@ -43,8 +64,10 @@ export function Settings() {
       </div>
       <InstallHelpButton />
 
-      <section className="card stack">
-        <h2 className="pq-head"><span className="pq-tile"><Icon name="target" /></span><span>Goals</span></h2>
+      <section className="card stack" id="study-profile" aria-labelledby="study-profile-title">
+        <h2 className="pq-head" id="study-profile-title"><span className="pq-tile"><Icon name="target" /></span><span>Study profile</span></h2>
+        <p className="small muted">How you like to learn, and what you’re aiming for.</p>
+        <LessonStyleSettings />
         <Segmented
           label="Studying for" value={track.id} onChange={(id) => id !== track.id && switchTrack(id)}
           options={visibleTrackIds().map((id) => [id, TRACKS[id].short])}
