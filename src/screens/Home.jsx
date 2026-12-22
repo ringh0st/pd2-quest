@@ -73,7 +73,7 @@ function primaryAction(s, dueQ) {
     };
   }
   if (!mapCleared(s.stars)) return { label: 'Open the map', sub: 'Unlock the next world with stars or coins', to: '/map', art: <Icon name="map" /> };
-  if (dueQ) return { label: 'Keep it fresh', sub: 'Map cleared! A 5-minute review keeps it sharp', to: '/sprint?mode=review', art: <Icon name="review" /> };
+  if (dueQ) return { label: 'Keep it fresh', sub: 'Map cleared! A 5-minute review keeps it sharp', to: '/sprint?mode=review&min=5', art: <Icon name="review" /> };
   const imperfect = firstImperfectLevel(s.stars);
   if (imperfect) return { label: <>Go for <ThreeStars /><span className="sr-only">3 stars</span>: {imperfect.title}</>, sub: 'Map cleared! Polish your crowns', to: routeForLevel(imperfect), art: <Icon name="star" fill /> };
   return { label: 'Exam training', sub: 'Every level at 3 stars! Take a timed mock exam', to: '/exam', art: <Icon name="exam" /> };
@@ -173,7 +173,7 @@ export function Home() {
         <a className={`stat card link ${boltDone ? '' : 'glow'}`} href="#/bolt" onClick={() => sfx.tap()}>
           <span className={`ic-tile ${boltDone ? 'correct' : 'gold'}`} aria-hidden="true"><Icon name={boltDone ? 'ok' : 'bolt'} fill={!boltDone} /></span><span className="lbl">Daily Bolt{boltDone && <span className="sr-only">, done today</span>}</span>
         </a>
-        <a className="stat card link" href={dueQ ? '#/sprint?mode=review' : '#/sprint'} onClick={() => sfx.tap()} aria-label={dueQ ? (dueQ > 10 ? '5-minute catch-up. Start' : `${dueQ} reviews due. Start`) : 'Quick sprint'}>
+        <a className="stat card link" href={dueQ ? (dueQ > 10 ? '#/sprint?mode=review&min=5' : '#/sprint?mode=review') : '#/sprint'} onClick={() => sfx.tap()} aria-label={dueQ ? (dueQ > 10 ? '5-minute catch-up. Start' : `${dueQ} reviews due. Start`) : 'Quick sprint'}>
           {dueQ && dueQ <= 10
             ? <span className="num">{dueQ}</span>
             : <span className="ic-tile" aria-hidden="true"><Icon name={dueQ ? 'review' : 'bolt'} /></span>}<span className="lbl">{dueQ ? (dueQ > 10 ? '5-min catch-up' : 'Reviews due') : 'Quick sprint'}</span>

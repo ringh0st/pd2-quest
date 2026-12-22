@@ -32,6 +32,8 @@ import { useContentVersion } from '../hooks/useContentVersion.js';
 import { artUrl } from '../lib/art.js';
 import { useStore } from '../state/store.js';
 import { FULL_STYLE, normalizeStyle, visibleCardIndexes, styleName } from '../engine/lessonStyle.js';
+import { SaveButton } from '../components/notebook/SaveButton.jsx';
+import { cardEntry, termEntry, canSaveCard } from '../engine/notebook.js';
 
 const KIND_LABEL = {
   text: '', code: 'Code', list: '',
@@ -56,7 +58,7 @@ function cardLabel(card) {
 const cardTextsOf = (card) => [card.type !== 'code' ? card.body : null, ...(card.items ?? []).map((it) => (typeof it === 'string' ? it : null)), card.type === 'code' ? card.body : null];
 
 /** What a lesson card shows. `glossary(owner)` marks key terms in each text; `tools` sits in the corner. */
-function CardContent({ card, glossary, tools }) {
+export function CardContent({ card, glossary = () => undefined, tools }) {
   const last = cardTextsOf(card).length - 1;
   return (
     <>
@@ -247,7 +249,7 @@ export function Lesson({ id, startCard }) {
           onDragEnd={(_, info) => { if (info.offset.x < -70) move(1); else if (info.offset.x > 70) move(-1); }}
           {...swipe}
         >
-          <CardContent card={card} glossary={glossary} tools={<><SpeakButton label="Read this card aloud" text={cardSpeech(card)} /><FeedbackButton kind="card" where={{ id: lesson.id, card: ci }} label="Report a problem with this card" /><AdminEditButton kind="card" id={lesson.id} card={ci} /></>} />
+          <CardContent card={card} glossary={glossary} tools={<>{canSaveCard(card, ci, lesson.cards) && <SaveButton entry={cardEntry(lesson.id, ci, card)} what="this card" />}<SpeakButton label="Read this card aloud" text={cardSpeech(card)} /><FeedbackButton kind="card" where={{ id: lesson.id, card: ci }} label="Report a problem with this card" /><AdminEditButton kind="card" id={lesson.id} card={ci} /></>} />
         </motion.article>
       </div>
       {/* Right under the card, so opening a word's meaning below never moves them */}
@@ -268,6 +270,7 @@ export function Lesson({ id, startCard }) {
               <div className="term-head">
                 <Icon name="idea" className="ic-gold" />
                 <strong className="grow">{shownTerm.term}</strong>
+                <SaveButton entry={termEntry(lesson.id, shownTerm)} what={`“${shownTerm.term}”`} />
                 <SpeakButton label={`Read “${shownTerm.term}” aloud`} text={termSpeech(shownTerm)} />
                 <FeedbackButton kind="term" where={{ id: lesson.id, card: ci, term: shownTerm.term }} label={`Report a problem with the meaning of “${shownTerm.term}”`} />
                 <AdminEditButton kind="term" id={lesson.id} card={term} />

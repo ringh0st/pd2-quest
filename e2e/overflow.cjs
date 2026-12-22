@@ -1,14 +1,14 @@
 // Overflow sweep: every route at 320px × text sizes × fonts; reports pages wider than the screen.
 // Run against `npm run preview` (E2E_BASE overrides the URL).
 const { chromium } = require('playwright');
-const { launchForTrack, trackSections } = require('./track.cjs');
+const { launchForTrack, trackSections, notebookSeed } = require('./track.cjs');
 const BASE = process.env.E2E_BASE || 'http://localhost:4173/';
 // Routes for the current exam (TRACK=pd1|pd2|pab): its first world in depth, two more worlds and their sprints.
-const routesFor = ([first, second, , fourth]) => ['', 'map', `world/${first}`, `world/${second}`, `world/${fourth}`, `lesson/${first}-1`, `play/${first}-hard-1`, `play/${first}-boss`, 'sprint', `sprint?section=${second}`, `sprint?section=${fourth}`, 'sprint?hard=1', 'cards', 'exam', 'me', 'settings', 'resources', 'shop', 'bolt', 'plan', 'style', `placement/${first}`, `placement/lesson/${first}-2`];
+const routesFor = ([first, second, , fourth]) => ['', 'map', `world/${first}`, `world/${second}`, `world/${fourth}`, `lesson/${first}-1`, `play/${first}-hard-1`, `play/${first}-boss`, 'sprint', `sprint?section=${second}`, `sprint?section=${fourth}`, 'sprint?hard=1', 'cards', 'exam', 'me', 'settings', 'resources', 'shop', 'bolt', 'plan', 'style', 'notebook', `placement/${first}`, `placement/lesson/${first}-2`];
 const seed = (scale, font, sections) => ({
   v: 1, onboarded: true, name: 'Sam', xp: 900, coins: 400, stars: { 'fund-1': 3, 'fund-2': 2, 'fund-3': 3, 'fund-hard-1': 2 }, lessons: {},
   settings: { theme: 'light', calm: false, motion: 'reduced', sound: false, haptics: false, font, textScale: scale, sprintSize: 5, focusMinutes: 10 },
-  unlockedWorlds: sections.slice(1), helpers: { fifty: 2, hint: 2, heart: 1 },
+  unlockedWorlds: sections.slice(1), notebook: notebookSeed(sections[0]), helpers: { fifty: 2, hint: 2, heart: 1 },
 });
 (async () => {
   const browser = await launchForTrack(chromium);

@@ -8,6 +8,7 @@ import { COINS, HELPERS } from '../game/economy.js';
 import { emptyDayStats, questsFor } from '../game/quests.js';
 import { newBadges } from '../game/badges.js';
 import { TRACKS, track, trackKey } from '../lib/track.js';
+import { isNotebookEntry, saveEntry, withoutEntry, editEntry } from '../engine/notebook.js';
 
 // Progress is kept per exam (PD2 keeps its original key); settings are shared by both exams.
 const KEY = trackKey('pd2quest.v1');
@@ -51,6 +52,7 @@ export function initialState() {
     examDate: '',
     examOutcome: '',      // '' | 'passed' (set after the exam date)
     parked: [],           // brain-dump notes: { id, text, at }
+    notebook: [],         // things saved to remember (engine/notebook.js): { key, kind, ref, at, note, learned }
     settings: { ...DEFAULT_SETTINGS },
     // ---- game layer ----
     coins: 0,
@@ -120,6 +122,7 @@ export function sanitizeState(saved) {
     helpers: sameShape(s.helpers, base.helpers),
     exams: s.exams.filter((e) => kind(e) === 'object' && Number.isFinite(e.score)),
     parked: s.parked.filter((p) => kind(p) === 'object' && typeof p.text === 'string'),
+    notebook: s.notebook.filter(isNotebookEntry),
     owned: s.owned.filter((x) => typeof x === 'string'),
     unlockedWorlds: s.unlockedWorlds.filter((x) => typeof x === 'string'),
     events: [],
@@ -425,6 +428,20 @@ export function parkThought(text) {
 
 export function unparkThought(id) {
   setState((s) => ({ ...s, parked: s.parked.filter((p) => p.id !== id) }));
+}
+
+/** Save a card or term to the notebook (`entry` from engine/notebook.js), or take it out again. */
+export function saveToNotebook(entry) {
+  setState((s) => ({ ...s, notebook: saveEntry(s.notebook, entry, Date.now()) }));
+}
+
+export function removeFromNotebook(key) {
+  setState((s) => ({ ...s, notebook: withoutEntry(s.notebook, key) }));
+}
+
+/** Change a saved entry's own note or its "Got it" mark. */
+export function updateNotebook(key, change) {
+  setState((s) => ({ ...s, notebook: editEntry(s.notebook, key, change) }));
 }
 
 export function resetProgress() {

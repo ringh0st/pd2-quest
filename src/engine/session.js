@@ -107,3 +107,9 @@ export function shuffleOptions(question, rand = Math.random) {
     answer: question.answer.map((a) => order.indexOf(a)).sort((x, y) => x - y),
   };
 }
+
+/** The sprint's timer: `min` from the link (1–60, e.g. the 5-minute catch-up) when given, else the learner's focus minutes. */
+export function timerMinutes(min, fallback) {
+  const n = Number(min);
+  return min !== undefined && Number.isInteger(n) && n >= 1 && n <= 60 ? n : fallback;
+}

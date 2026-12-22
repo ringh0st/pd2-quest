@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { sectionById, studiedSections } from '../data/index.js';
-import { buildSprint } from '../engine/session.js';
+import { buildSprint, timerMinutes } from '../engine/session.js';
 import { earn, getState, pushEvent } from '../state/store.js';
 import { XP } from '../engine/xp.js';
 import { PracticeRunner } from '../components/PracticeRunner.jsx';
@@ -34,7 +34,8 @@ export function Sprint({ query }) {
   const [round, setRound] = useState(() => ({ n: 1, questions: makeRound(query) }));
   const [result, setResult] = useState(null);
   const [totals, setTotals] = useState({ right: 0, answered: 0, xp: 0 });
-  const minutes = getState().settings.focusMinutes;
+  // a link can ask for its own length (the 5-minute catch-up); otherwise the focus-timer setting
+  const minutes = timerMinutes(query.min, getState().settings.focusMinutes);
   const [left, setLeft] = useState(minutes * 60);
   const [paused, setPaused] = useState(false);
   const warned = useRef(false);

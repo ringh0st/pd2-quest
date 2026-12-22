@@ -66,7 +66,7 @@ function todayTasks({ remaining, dueReviews, perDay, mock }) {
       level: next[0],
     });
   }
-  if (dueReviews > 0) tasks.push({ kind: 'reviews', label: dueReviews > 10 ? '5-minute review catch-up' : `${dueReviews} quick review${dueReviews === 1 ? '' : 's'}`, to: '/sprint?mode=review' });
+  if (dueReviews > 0) tasks.push({ kind: 'reviews', label: dueReviews > 10 ? '5-minute review catch-up' : `${dueReviews} quick review${dueReviews === 1 ? '' : 's'}`, to: dueReviews > 10 ? '/sprint?mode=review&min=5' : '/sprint?mode=review' });
   if (mock) tasks.push({ kind: 'mock', label: mock.label, to: mock.to });
   return tasks.slice(0, 3);
 }

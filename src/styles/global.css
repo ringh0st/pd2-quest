@@ -159,7 +159,7 @@ strong { font-weight: 700; }
   border: 1px solid var(--hairline);
 }
 .card.tight { padding: 14px; }
-a.card:not(.section-card):not(.stat):not(.row):not(.stack-s):not(.top-promo) { display: block; }
+a.card:not(.section-card):not(.stat):not(.row):not(.stack-s):not(.top-promo):not(.notebook-card) { display: block; }
 .card.link { text-decoration: none; color: inherit; transition: transform var(--dur-quick) var(--ease); }
 .card.link:active { transform: scale(0.98); }
 .chip {
@@ -1251,8 +1251,6 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus { outline: none; }
 .q-head > .question { flex: 1; min-width: 0; }
 .lesson-card { position: relative; }
 .lesson-card-tools { position: absolute; top: 12px; right: 12px; }
-.lesson-card > .kind { padding-right: 48px; }
-.lesson-card-tools + h2 { padding-right: 48px; }
 
 /* ===== no-jump fixes (measured by the UX review) ===== */
 /* P2: the mark column (check/cross) is reserved, so options don't reflow when answers are revealed */
@@ -1416,7 +1414,9 @@ input, textarea, select { font-family: inherit; }
 }
 /* ===== feedback ("Report a problem") ===== */
 .lesson-card-tools { display: flex; gap: 6px; }
-.lesson-card > .kind, .lesson-card-tools + h2 { padding-right: 100px; }
+/* the card's corner tools (save, read aloud, report): the label row is as tall as them, so the title sits below */
+.lesson-card > .kind { padding-right: 146px; min-height: 40px; display: flex; align-items: center; }
+.lesson-card > .lesson-card-tools:first-child + h2 { padding-right: 146px; }
 .feedback-btn { color: var(--text-muted); }
 .feedback-btn:hover { color: var(--primary); }
 .feedback-where { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); overflow-wrap: anywhere; }
@@ -1731,3 +1731,77 @@ body:has(.app.with-nav) .review-bar.above-nav { margin-left: 0; }
 .pre-note .icon { vertical-align: -0.15em; color: var(--primary); }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--link, var(--primary)); text-decoration: underline; cursor: pointer; min-height: 0; }
 .link-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+
+/* ===== notebook: save buttons ===== */
+.save-btn.on { background: var(--primary-soft); color: var(--primary); }
+
+/* ===== My notebook: a lined paper page with world tabs ===== */
+.notebook-card { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.notebook-card-text { display: grid; gap: 2px; min-width: 0; }
+.notebook {
+  --nb-paper: #FFFDF6; --nb-rule: #D3E1EA; --nb-margin: #EBA3A3; --nb-edge: #E6DCCB; --nb-line: calc(30px * var(--text-scale));
+}
+:root[data-theme='dark'] .notebook { --nb-paper: #26231F; --nb-rule: #3A434B; --nb-margin: #7A4545; --nb-edge: #3A342D; }
+.notebook h1 { font-size: calc(24px * var(--text-scale)); margin: 0; }
+.nb-handwriting { font-family: 'Caveat', var(--font-body); font-weight: 600; }
+.nb-search { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--hairline); background: var(--surface); color: var(--text-muted); }
+.nb-search:focus-within { border-color: var(--primary); }
+.nb-search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 10px 0; font: inherit; color: var(--text); outline: none; }
+.nb-paper { display: grid; }
+.nb-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 6px 4px 0 18px; margin-bottom: -10px; position: relative; z-index: 1; scrollbar-width: none; }
+.nb-tab {
+  --tab: var(--text-muted);
+  flex: none; border: 0; border-radius: 12px 12px 0 0; padding: 8px 14px 16px; font: inherit; font-weight: 700; font-size: var(--fs-small);
+  color: var(--text); background: color-mix(in srgb, var(--tab) 28%, var(--nb-paper)); cursor: pointer;
+  transition: transform var(--dur-quick) var(--ease);
+}
+.nb-tab[aria-pressed='true'] { background: var(--nb-paper); transform: translateY(-4px); box-shadow: 0 -2px 6px rgb(0 0 0 / 0.08); }
+.nb-page {
+  position: relative; min-width: 0; background: var(--nb-paper); color: var(--text);
+  border-radius: 6px 18px 18px 6px; padding: 14px 14px 18px 40px;
+  box-shadow: 0 1px 0 var(--nb-edge), 0 3px 0 var(--nb-paper), 0 4px 0 var(--nb-edge), 0 10px 24px rgb(80 60 30 / 0.15);
+  background-image: linear-gradient(90deg, transparent 27px, var(--nb-margin) 27px, var(--nb-margin) 29px, transparent 29px);
+}
+.nb-rings { position: absolute; left: -9px; top: 22px; bottom: 22px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+.nb-rings i { display: block; width: 22px; height: 10px; border-radius: 6px; background: linear-gradient(#D4CCBF, #8F877B); }
+/* text sits on its own ruled lines, so the lines always run under the words, whatever comes before them */
+.nb-lined {
+  margin: 0; line-height: var(--nb-line);
+  background-image: linear-gradient(transparent calc(var(--nb-line) - 1px), var(--nb-rule) calc(var(--nb-line) - 1px));
+  background-size: 100% var(--nb-line);
+}
+.nb-kinds { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.nb-kind { border: 2px solid var(--nb-edge); background: transparent; color: var(--text-muted); border-radius: 999px; padding: 3px 12px; font: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer; }
+.nb-kind[aria-pressed='true'] { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+.nb-world { --accent: var(--text-muted); display: flex; align-items: center; gap: 8px; margin: 18px 0 0; font-weight: 700; font-size: var(--fs-small); letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
+.nb-world:first-of-type, .nb-kinds + section > .nb-world { margin-top: 8px; }
+.nb-lesson { margin: 4px 0 2px; font-size: calc(24px * var(--text-scale)); line-height: 1.25; color: var(--text); }
+.nb-date { margin: 10px 0 2px; font-size: calc(24px * var(--text-scale)); line-height: 1.3; color: var(--text-muted); }
+.nb-nothing { font-size: calc(22px * var(--text-scale)); color: var(--text-muted); margin: 12px 0; }
+.nb-entry { position: relative; display: grid; gap: 4px; padding: 10px 0 18px; border-bottom: 2px dashed var(--nb-edge); min-width: 0; }
+.nb-entry:last-child { border-bottom: 0; }
+.nb-tape {
+  position: absolute; right: -4px; top: 4px; transform: rotate(5deg); padding: 0 10px; border-radius: 2px;
+  font-size: calc(12px * var(--text-scale)); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; line-height: 22px;
+  background: color-mix(in srgb, var(--gold) 70%, transparent); color: #4A3300;
+}
+.nb-tape[data-kind='card'] { background: color-mix(in srgb, #6CC7A6 65%, transparent); color: #0B3F2E; }
+.nb-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); align-self: center; }
+.nb-entry h3 { font-size: calc(19px * var(--text-scale)); padding-right: 60px; }
+.nb-card { display: grid; gap: 8px; min-width: 0; }
+.nb-card > .kind, .nb-card > .lesson-card-tools, .nb-card > h2, .nb-card > .card-art { display: none; }
+.nb-card > p, .nb-card > ul { margin: 0; line-height: var(--nb-line);
+  background-image: linear-gradient(transparent calc(var(--nb-line) - 1px), var(--nb-rule) calc(var(--nb-line) - 1px)); background-size: 100% var(--nb-line); }
+.nb-card > ul { padding-left: 1.2em; }
+.nb-note { color: var(--primary); font-weight: 700; }
+.nb-note-form { display: grid; gap: 8px; }
+.nb-note-form textarea { width: 100%; font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--hairline); background: var(--surface); color: var(--text); resize: vertical; }
+.nb-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.nb-actions > .icon-btn, .nb-actions > .speak-btn { flex: none; }
+.nb-got.on { color: var(--correct); }
+.nb-remove { margin-left: auto; color: var(--text-muted); }
+.nb-learned { margin-top: 12px; }
+.nb-learned > summary { cursor: pointer; text-align: center; font-size: calc(22px * var(--text-scale)); color: var(--text-muted); padding: 6px 0; }
+.nb-learned .nb-entry { opacity: 0.85; }
+.nb-empty { display: grid; gap: 12px; justify-items: start; }
+@media (prefers-reduced-motion: reduce) { .nb-tab { transition: none; } }

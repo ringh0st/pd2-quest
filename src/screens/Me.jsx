@@ -19,6 +19,7 @@ import { BadgeMedal } from '../components/art/BadgeMedal.jsx';
 import { ShareApp } from '../components/ShareApp.jsx';
 import { AccountCard } from '../components/account/AccountCard.jsx';
 import { MessagesCard } from '../components/MessagesCard.jsx';
+import { NotebookCard } from '../components/notebook/NotebookCard.jsx';
 import { guidesUrl, INFO_LINKS } from '../lib/siteLinks.js';
 
 function lastDays(n) {
@@ -66,6 +67,7 @@ export function Me() {
         <div className="stat"><span className="num">{Object.keys(s.lessons).length}/{totalLessons()}</span><span className="lbl">Lessons</span></div>
       </div>
 
+      <NotebookCard />
       <MessagesCard />
 
       <section className="card stack" aria-label="Last 7 days">

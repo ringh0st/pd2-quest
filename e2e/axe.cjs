@@ -1,18 +1,18 @@
 // Run against `npm run preview` (E2E_BASE overrides the URL).
 const { chromium } = require('playwright');
-const { launchForTrack, trackSections } = require('./track.cjs');
+const { launchForTrack, trackSections, notebookSeed } = require('./track.cjs');
 const fs = require('fs');
 const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const BASE = process.env.E2E_BASE || 'http://localhost:4173/';
 (async () => {
   const S = (await trackSections())[0]; // the exam's first section
-  const ROUTES = ['', 'map', `world/${S}`, `lesson/${S}-1`, `play/${S}-hard-1`, 'sprint', 'cards', 'exam', 'me', 'settings', 'style', 'shop', 'bolt', 'resources'];
+  const ROUTES = ['', 'map', `world/${S}`, `lesson/${S}-1`, `play/${S}-hard-1`, 'sprint', 'cards', 'exam', 'me', 'settings', 'style', 'notebook', 'shop', 'bolt', 'resources'];
   const b = await launchForTrack(chromium);
   const out = [];
   for (const theme of ['light', 'dark']) {
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await p.goto(BASE);
-    await p.evaluate((t) => localStorage.setItem('pd2quest.v1', JSON.stringify({ v: 1, onboarded: true, xp: 200, settings: { theme: t, motion: 'reduced', sound: false } })), theme);
+    await p.evaluate(([t, NOTEBOOK]) => localStorage.setItem('pd2quest.v1', JSON.stringify({ v: 1, onboarded: true, xp: 200, notebook: NOTEBOOK, settings: { theme: t, motion: 'reduced', sound: false } })), [theme, notebookSeed(S)]);
     for (const r of [...ROUTES, 'exam-run']) {
       if (r === 'exam-run') {
         await p.goto(BASE + '#/exam'); await p.reload(); await p.waitForTimeout(400);

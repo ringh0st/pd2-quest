@@ -29,4 +29,14 @@ async function trackSections() {
   return TRACKS[TRACK].sections;
 }
 
-module.exports = { TRACK, launchForTrack, trackSections };
+/** A notebook with real saved things from a section's first lesson: a term, its cards (with any picture) and one learned card. */
+function notebookSeed(sectionId) {
+  const data = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, `../src/data/${TRACK}/${sectionId}.json`), 'utf8'));
+  const lesson = data.lessons[0];
+  const at = Date.UTC(2026, 0, 2);
+  const cards = lesson.cards.slice(0, 3).map((c, i) => ({ key: `card:${lesson.id}:${i}`, kind: 'card', lesson: lesson.id, card: i, title: c.title ?? '', text: c.body ?? '', at: at - i * 86400000, note: i === 0 ? 'My own words about this card' : '', learned: i === 2 }));
+  const terms = (lesson.terms ?? []).slice(0, 1).map((t) => ({ key: `term:${lesson.id}:${t.term}`, kind: 'term', lesson: lesson.id, term: t.term, title: t.term, text: t.say, at: at + 1000, note: '', learned: false }));
+  return [...terms, ...cards];
+}
+
+module.exports = { TRACK, launchForTrack, trackSections, notebookSeed };

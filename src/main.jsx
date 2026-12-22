@@ -5,6 +5,7 @@ import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/lexend/400.css';
 import '@fontsource/lexend/700.css';
 import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/caveat/latin-600.css';
 import './styles/tokens.css';
 import './styles/global.css';
 import './styles/desktop.css';

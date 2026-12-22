@@ -9,7 +9,7 @@ import {
   Smartphone, Bell, Clock, TrendingUp, Hand, Scissors, PenLine, Mountain, Leaf, Sun, Moon, Award, Puzzle,
   FlaskConical, Cpu, Infinity as InfinityIcon, TriangleAlert, RotateCcw, WrapText, MoveHorizontal, ListChecks,
   Compass, Library, Hourglass, Shuffle, Eye, Sprout, Dumbbell, Smile, Coffee, MessageCircle, CircleCheck,
-  CircleX, Circle, Info, Keyboard, Copy, Square, VolumeX, Music2, Volume2, Code, Database, Cloud, Layers3, Wand, Sunrise, Bot, Apple,
+  CircleX, Circle, Info, Keyboard, Copy, Square, VolumeX, Music2, Volume2, Code, Database, Cloud, Layers3, Wand, Sunrise, Bot, Apple, Bookmark, NotebookPen, Search, Trash2,
 } from 'lucide-react';
 
 export const ICONS = {
@@ -33,6 +33,7 @@ export const ICONS = {
   download: Download, upload: Upload, share: Share, add: Plus, bell: Bell, phone: Smartphone, scissors: Scissors,
   hand: Hand, party: PartyPopper, shirt: Shirt, palette: Palette, tools: Wrench, smile: Smile, coffee: Coffee,
   report: MessageSquareWarning, chat: MessageCircle, leaf: Leaf, sun: Sun, moon: Moon, sunrise: Sunrise, mountain: Mountain, bot: Bot, apple: Apple,
+  bookmark: Bookmark, notebook: NotebookPen, search: Search, trash: Trash2,
 };
 
 /**

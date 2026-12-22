@@ -38,6 +38,7 @@ import { Lesson } from './screens/Lesson.jsx';
 import { Sprint } from './screens/Sprint.jsx';
 import { Onboarding } from './screens/Onboarding.jsx';
 import { StyleQuiz } from './screens/StyleQuiz.jsx';
+import { Notebook } from './screens/Notebook.jsx';
 import { scrollToTop } from './lib/scroller.js';
 import { setMusicSettings } from './audio/music.js';
 import { setPreferredVoice } from './lib/speech.js';
@@ -102,6 +103,7 @@ function Screen({ route }) {
     case 'cards': return <Cards query={route.query} key={JSON.stringify(route.query)} />;
     case 'exam': return <Exam />;
     case 'me': return <Me />;
+    case 'notebook': return <Notebook />;
     case 'settings': return <Settings />;
     case 'resources': return <Resources />;
     case 'playground': return <PlaygroundScreen />;
@@ -120,7 +122,7 @@ function Screen({ route }) {
 const TITLES = {
   '': 'Home', map: 'Adventure map', learn: 'Adventure map', world: 'World', section: 'World', play: 'Level', shop: 'Shop', bolt: 'Daily Bolt',
   lesson: 'Lesson', sprint: 'Practice sprint', cards: 'Flashcards', exam: 'Exam simulator', me: 'Me', settings: 'Settings',
-  resources: 'Resources', welcome: 'Welcome', style: 'Lesson style', placement: 'Placement', plan: 'Study plan', playground: 'Playground', inbox: 'Feedback inbox', top: 'Top players', write: 'Writing desk',
+  resources: 'Resources', welcome: 'Welcome', style: 'Lesson style', notebook: 'My notebook', placement: 'Placement', plan: 'Study plan', playground: 'Playground', inbox: 'Feedback inbox', top: 'Top players', write: 'Writing desk',
 };
 
 /** On every screen change: a page title for the tab/screen reader, and focus on the new screen's heading. */

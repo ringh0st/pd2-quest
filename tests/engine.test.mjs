@@ -208,3 +208,61 @@ test('lesson style: quiz answers suggest a style', () => {
   assert.equal(styleFromAnswers({ helps: 'doing', amount: 'needed' }).code, true);
   assert.equal(styleFromAnswers({ helps: 'story', order: 'after' }).story, true);
 });
+
+// ---- notebook ----
+import { cardEntry, termEntry, saveEntry, withoutEntry, editEntry, resolveEntry, filterNotebook, sortNotebook, groupByLesson, canSaveCard, isNotebookEntry, isSaved } from '../src/engine/notebook.js';
+
+test('notebook: save, keep once, note, got it, remove', () => {
+  const card = { title: 'In plain words', body: 'Sharing decides who sees rows.' };
+  const e = cardEntry('fund-1', 0, card);
+  let nb = saveEntry([], e, 1000);
+  assert.ok(isNotebookEntry(nb[0]) && isSaved(nb, e.key));
+  nb = editEntry(nb, e.key, { note: 'like a key card' });
+  assert.equal(saveEntry(nb, e, 2000)[0].note, 'like a key card'); // saving again keeps the note
+  nb = editEntry(nb, e.key, { learned: true, kind: 'term' });
+  assert.equal(nb[0].learned, true); assert.equal(nb[0].kind, 'card'); // only note and learned can change
+  assert.equal(withoutEntry(nb, e.key).length, 0);
+});
+
+test('notebook: resolves live content, follows a moved card, keeps a copy when gone', () => {
+  const lesson = { id: 'l1', section: 'fund', title: 'L', cards: [{ title: 'A', body: 'new text' }, { title: 'B', body: 'b' }], terms: [{ term: 'Sharing', say: 'who sees rows' }] };
+  const lessons = { l1: lesson };
+  const c = { ...cardEntry('l1', 0, { title: 'B', body: 'old b' }), at: 1 };
+  assert.equal(resolveEntry(c, lessons).text, 'b'); // moved from index 0 to 1, found by title
+  assert.equal(resolveEntry(c, lessons).cardIndex, 1);
+  const t = { ...termEntry('l1', lesson.terms[0]), at: 1 };
+  assert.equal(resolveEntry(t, lessons).text, 'who sees rows');
+  const gone = resolveEntry(c, {});
+  assert.equal(gone.live, false); assert.equal(gone.text, 'old b');
+  const all = [resolveEntry(c, lessons), resolveEntry(t, lessons)];
+  assert.equal(filterNotebook(all, { kind: 'term' }).length, 1);
+  assert.equal(filterNotebook(all, { query: 'ROWS' }).length, 1);
+  assert.equal(filterNotebook(all, { world: 'auto' }).length, 0);
+});
+
+test('the 5-minute catch-up runs a 5-minute timer, whatever the focus setting', async () => {
+  const { timerMinutes } = await import('../src/engine/session.js');
+  const { studyPlan } = await import('../src/engine/plan.js');
+  const task = studyPlan({ today: new Date(2026, 0, 1), examDate: '', levels: [], stars: {}, dueReviews: 20 }).today.find((t) => t.kind === 'reviews');
+  const min = new URLSearchParams(task.to.split('?')[1]).get('min');
+  assert.equal(timerMinutes(min ?? undefined, 10), 5);
+  assert.equal(timerMinutes(undefined, 10), 10);
+  assert.equal(timerMinutes('abc', 10), 10);
+  assert.equal(timerMinutes('500', 10), 10);
+});
+
+test('notebook: only facts can be saved, and it reads in course order', () => {
+  const cards = [{ title: 'In plain words', body: 'story hook' }, { title: 'Maya’s key card', picture: true, art: 'x' }, { title: 'Think of it like a library' }, { title: 'The keywords', body: 'facts' }, { type: 'code', code: 'x' }, { title: 'Remember it', body: 'r' }];
+  assert.deepEqual(cards.map((c, i) => canSaveCard(c, i, cards)), [false, false, false, true, true, true]);
+  const fund = { id: 'f1', section: 'fund', index: 0, cards: [{ title: 'A' }, { title: 'B' }], terms: [{ term: 'X', say: 'x' }, { term: 'Y', say: 'y' }] };
+  const fund2 = { id: 'f2', section: 'fund', index: 1, cards: [{ title: 'C' }], terms: [] };
+  const auto = { id: 'a1', section: 'auto', index: 0, cards: [{ title: 'D' }], terms: [] };
+  const lessons = { f1: fund, f2: fund2, a1: auto };
+  const saved = [ // saved newest first, in a jumbled order
+    { ...cardEntry('a1', 0, auto.cards[0]), at: 9 }, { ...cardEntry('f1', 1, fund.cards[1]), at: 8 }, { ...cardEntry('gone', 0, { title: 'Z' }), at: 7 },
+    { ...termEntry('f1', fund.terms[1]), at: 6 }, { ...cardEntry('f2', 0, fund2.cards[0]), at: 5 }, { ...cardEntry('f1', 0, fund.cards[0]), at: 4 }, { ...termEntry('f1', fund.terms[0]), at: 3 },
+  ];
+  const sorted = sortNotebook(saved.map((e) => resolveEntry(e, lessons)), ['fund', 'auto']);
+  assert.deepEqual(sorted.map((r) => r.title), ['X', 'Y', 'A', 'B', 'C', 'D', 'Z']);
+  assert.deepEqual(groupByLesson(sorted).map((g) => g.lesson?.id ?? null), ['f1', 'f2', 'a1', null]);
+});
