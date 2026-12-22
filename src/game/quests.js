@@ -38,3 +38,9 @@ export function questProgress(quest, stats) {
 export function isQuestDone(quest, stats) {
   return questProgress(quest, stats) >= quest.goal;
 }
+
+/** Quests finished today but not claimed yet (the map's "Reward" tile shows while there are any). */
+export function questsToClaim(day, today) {
+  if (day?.key !== today) return [];
+  return questsFor(today).filter((q) => isQuestDone(q, day.stats) && !day.claimed.includes(q.id));
+}

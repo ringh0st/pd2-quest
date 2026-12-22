@@ -20,6 +20,9 @@ import { ShareApp } from '../components/ShareApp.jsx';
 import { AccountCard } from '../components/account/AccountCard.jsx';
 import { MessagesCard } from '../components/MessagesCard.jsx';
 import { NotebookCard } from '../components/notebook/NotebookCard.jsx';
+import { MemoryCard } from '../components/game/MemoryCard.jsx';
+import { TopPromo } from '../components/game/TopPromo.jsx';
+import { hasBackend } from '../lib/backend.js';
 import { guidesUrl, INFO_LINKS } from '../lib/siteLinks.js';
 
 function lastDays(n) {
@@ -68,6 +71,8 @@ export function Me() {
       </div>
 
       <NotebookCard />
+      <MemoryCard />
+      {hasBackend() && <TopPromo />}
       <MessagesCard />
 
       <section className="card stack" aria-label="Last 7 days">
@@ -89,8 +94,8 @@ export function Me() {
 
       <CalibrationCard calibration={s.calibration} />
 
-      <section className="card stack" aria-label="Mastery by section">
-        <div className="spread"><strong className="ic-label"><span className="ic-gold"><Icon name="brain" /></span>Memory strength</strong><strong>{ready}%</strong></div>
+      <section className="card stack" aria-label="Memory by world">
+        <div className="spread"><strong className="ic-label"><span className="ic-gold"><Icon name="brain" /></span>Memory by world</strong><strong>{ready}%</strong></div>
         {sections.map((sec) => {
           const m = Math.round(sectionMastery(sec, s.items) * 100);
           return (

@@ -17,6 +17,7 @@ import { WorldEmblem } from '../components/art/WorldEmblem.jsx';
 import { BossArt } from '../components/art/BossArt.jsx';
 import { Scenery } from '../components/art/Scenery.jsx';
 import { StoryCard } from '../components/game/StoryCard.jsx';
+import { MapExtras, useMapExtras } from '../components/game/MapExtras.jsx';
 import { go } from '../hooks/useRoute.js';
 import { useReducedMotion } from '../hooks/useMotionPrefs.js';
 import { sfx } from '../audio/sfx.js';
@@ -42,6 +43,7 @@ export function World({ id }) {
   const s = useStore();
   const reduced = useReducedMotion();
   const mapRef = useRef(null);
+  const extras = useMapExtras();
   const sec = sectionById[id];
   const t = themeOf(id);
   const open = sec && t && isWorldOpen(id, s.stars, s.unlockedWorlds);
@@ -109,6 +111,8 @@ export function World({ id }) {
         finished={levels.every((l) => l.kind === 'boss' || s.stars[l.id] > 0)}
       />
 
+      <div className={extras.any ? 'map-with-extras' : undefined}>
+      {extras.any && <MapExtras open={extras.open} rewards={extras.rewards} />}
       <div className="path-map" style={{ height }} ref={mapRef}>
         <Scenery world={id} variant="path" />
         <svg className="path-line" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
@@ -152,6 +156,7 @@ export function World({ id }) {
             );
           })}
         </ol>
+      </div>
       </div>
 
       {sec.objectives?.length > 0 && (

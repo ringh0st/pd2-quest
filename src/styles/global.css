@@ -521,8 +521,6 @@ code, pre, kbd, samp, .code, .inline-code, .opt-code, .code-lang, .pg-editor-col
   background: inherit; border-left: 2px solid var(--hairline); border-bottom: 2px solid var(--hairline);
   transform: translateY(-50%) rotate(45deg);
 }
-.zap-card { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: pointer; border-radius: var(--radius-l); }
-.zap-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 .play-btn { justify-content: flex-start; gap: 14px; min-height: 84px; padding: 14px 18px; }
 .play-emoji {
@@ -1805,3 +1803,35 @@ body:has(.app.with-nav) .review-bar.above-nav { margin-left: 0; }
 .nb-learned .nb-entry { opacity: 0.85; }
 .nb-empty { display: grid; gap: 12px; justify-items: start; }
 @media (prefers-reduced-motion: reduce) { .nb-tab { transition: none; } }
+
+/* Calmer Home: two shortcuts (notebook, quests) instead of more cards */
+.home-shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.home-shortcut {
+  display: flex; gap: 10px; align-items: center; padding: 12px; min-height: 64px;
+  border-radius: 18px; background: var(--surface); border: 2px solid var(--hairline); box-shadow: 0 2px 0 var(--hairline);
+  color: var(--text); text-align: left; font: inherit; text-decoration: none; cursor: pointer;
+}
+.home-shortcut:hover { border-color: var(--primary); }
+.home-shortcut-ic { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 12px; background: var(--primary-soft); color: var(--primary); font-size: 22px; }
+.home-shortcut-ic.gold { background: color-mix(in srgb, var(--gold) 30%, var(--surface)); color: var(--gold-text); }
+.home-shortcut-text { display: grid; min-width: 0; }
+.home-shortcut-text strong { overflow-wrap: break-word; }
+@media (max-width: 360px) {
+  .home-shortcut { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .home-shortcut-ic { width: 36px; height: 36px; font-size: 19px; }
+}
+
+/* World map side column: at most two calm tiles, only while they have something */
+.map-with-extras { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 4px; align-items: start; }
+.map-extras { position: sticky; top: 12px; z-index: 5; display: grid; gap: 10px; margin-top: 12px; }
+.map-tile {
+  --face: var(--surface); --deep: var(--hairline); --label: var(--text);
+  display: grid; justify-items: center; gap: 2px; padding: 8px 2px 6px; border-radius: 16px;
+  border: 2px solid var(--deep); background: var(--face); color: var(--label); box-shadow: 0 4px 0 var(--deep);
+  font: inherit; font-size: calc(12px * var(--text-scale)); font-weight: 800; line-height: 1.1; text-align: center; text-decoration: none; cursor: pointer;
+}
+.map-tile svg { color: var(--primary); }
+.map-tile-n { font-size: calc(14px * var(--text-scale)); }
+.map-tile.reward { --face: var(--gold); --deep: var(--gold-ledge); --label: var(--on-gold); }
+.map-tile.reward svg { color: currentColor; }
+.map-tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--deep); }

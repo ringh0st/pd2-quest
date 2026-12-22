@@ -1,31 +1,25 @@
-// Home = game hub: Zap says hi, one big "continue adventure" button, Daily Bolt, quests, readiness.
+// Home = one calm next step: the big "continue" button, today's plan, quick practice, the notebook and quests.
+// Progress (level, memory strength) opens from the streak chip; Top players and the rest live in Me.
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { useStore } from '../state/store.js';
-import { levelFor, rankFor } from '../engine/xp.js';
 import { liveStreak } from '../engine/streak.js';
-import { readiness, weakestSection, mockEstimate, readyToBook } from '../engine/mastery.js';
-import { dayKey, daysUntil } from '../engine/dates.js';
+import { weakestSection } from '../engine/mastery.js';
+import { dayKey } from '../engine/dates.js';
 import { sections, exam, themeOf, iconOf, accentOf } from '../data/index.js';
 import { dueQuestionCount, greeting } from '../state/selectors.js';
 import { continueLevel, routeForLevel, mapCleared, firstImperfectLevel } from '../state/gameSelectors.js';
-import { zapSays } from '../game/mascot.js';
-import { ProgressRing } from '../components/ProgressRing.jsx';
 import { CountUp } from '../components/CountUp.jsx';
-import { ZapSays } from '../components/game/Zap.jsx';
 import { CoinChip } from '../components/game/CoinChip.jsx';
-import { DailyQuests } from '../components/game/DailyQuests.jsx';
 import { ParkIt } from '../components/ParkIt.jsx';
-import { InstallHelpButton } from '../components/InstallHelp.jsx';
 import { ThemeToggle } from '../components/ThemeToggle.jsx';
 import { MusicToggle } from '../components/MusicToggle.jsx';
 import { openStartMenu } from '../lib/startMenu.js';
 import { track } from '../lib/track.js';
-import { hasBackend } from '../lib/backend.js';
-import { TopPromo } from '../components/game/TopPromo.jsx';
 import { StyleOffer } from '../components/style/StyleOffer.jsx';
-import { awayDays } from '../components/StartSmall.jsx';
 import { StudyPlanCard } from '../components/plan/StudyPlanCard.jsx';
+import { HomeShortcuts } from '../components/home/HomeShortcuts.jsx';
+import { ProgressSheet } from '../components/game/ProgressSheet.jsx';
 import { Icon } from '../components/icons/Icon.jsx';
 import { BossArt } from '../components/art/BossArt.jsx';
 import { WorldEmblem } from '../components/art/WorldEmblem.jsx';
@@ -33,9 +27,6 @@ import { go } from '../hooks/useRoute.js';
 import { useReducedMotion, useCalm } from '../hooks/useMotionPrefs.js';
 import { sfx } from '../audio/sfx.js';
 import { haptic } from '../audio/haptics.js';
-
-const tip = exam.tips[new Date().getDate() % exam.tips.length];
-
 
 /** A small icon for the greeting, by time of day. */
 function greetingIcon(h = new Date().getHours()) {
@@ -51,13 +42,6 @@ function ThreeStars() {
       {[0, 1, 2].map((k) => <Icon key={k} name="star" size="0.9em" fill />)}
     </span>
   );
-}
-
-function firstLine(s) {
-  if (awayDays(s) >= 2) return zapSays('back', Math.random, exam.zap);
-  const h = new Date().getHours();
-  if (h >= 23 || h < 5) return zapSays('sleepy', Math.random, exam.zap);
-  return zapSays('hello', Math.random, exam.zap);
 }
 
 /** The one big button: next level, else (map cleared) keep crowns, reviews, or a mock. */
@@ -83,19 +67,12 @@ export function Home() {
   const s = useStore();
   const reduced = useReducedMotion();
   const calm = useCalm();
-  const [line, setLine] = useState(() => firstLine(s));
-  const lv = levelFor(s.xp);
+  const [progress, setProgress] = useState(false);
   const streak = liveStreak(s.streak);
-  const today = s.today.day === dayKey() ? s.today : { xp: 0 };
-  const goalP = Math.min(1, today.xp / s.dailyGoal);
   const dueQ = dueQuestionCount(s.items);
   const weak = weakestSection(sections, s.items);
-  const ready = readiness(sections, s.items);
-  const examIn = daysUntil(s.examDate);
   const boltDone = s.bolt.day === dayKey();
   const primary = primaryAction(s, dueQ);
-  const est = mockEstimate(s.exams, exam.questions);
-  const bookable = readyToBook(s.exams, exam.questions);
 
   const enter = (i) => (reduced ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.05 * i, duration: 0.35, ease: [0.2, 0, 0, 1] } });
   const tap = (to) => () => { sfx.tap(); haptic('light'); go(to); };
@@ -111,11 +88,11 @@ export function Home() {
           >
             {track.short}<Icon name="down" />
           </button>
-          <button className="chip" style={{ border: 0, minHeight: 44, fontSize: 17 }} onClick={tap('/me')}>
+          <button className="chip" style={{ border: 0, minHeight: 44, fontSize: 17 }} onClick={() => { sfx.tap(); haptic('light'); setProgress(true); }} aria-haspopup="dialog">
             <span className="sr-only">Streak: </span>
             <motion.span aria-hidden="true" style={{ display: 'inline-grid' }} animate={reduced || !streak || calm ? {} : { scale: [1, 1.15, 1], rotate: [0, -5, 5, 0] }} transition={{ duration: 1.6, repeat: 1 }}><Icon name="flame" className={streak ? 'ic-flame' : ''} /></motion.span>
             <CountUp value={streak} />
-            <span className="sr-only"> days, {s.streak.freezes} freezes. Open profile</span>
+            <span className="sr-only"> days, {s.streak.freezes} freezes. Your progress</span>
             {s.streak.freezes > 0 && <span aria-hidden="true" className="ic-label" style={{ fontSize: 'calc(14px * var(--text-scale))', gap: 2 }}><Icon name="freeze" className="ic-freeze" />{s.streak.freezes}</span>}
           </button>
           <CoinChip />
@@ -124,6 +101,7 @@ export function Home() {
           <ParkIt />
         </div>
       </motion.header>
+      <ProgressSheet open={progress} onClose={() => setProgress(false)} />
 
       <motion.button
         className="btn primary block big play-btn"
@@ -139,35 +117,9 @@ export function Home() {
         </span>
       </motion.button>
 
-
       <motion.div {...enter(2)}><StudyPlanCard /></motion.div>
 
-      <motion.button className="zap-card" {...enter(2)} onClick={() => { sfx.flip(); setLine(zapSays('idle', Math.random, exam.zap)); }} aria-label={`Zap says: ${line}. Tap for another`}>
-        <ZapSays text={line} mood="happy" size={70} />
-      </motion.button>
-
-      <motion.section className="hero stack" aria-label="Today" {...enter(3)}>
-        <div className="row wrap" style={{ gap: 16 }}>
-          <ProgressRing value={goalP} size={84} stroke={10} color={goalP >= 1 ? 'var(--gold-meter)' : 'var(--primary)'} label={`Daily goal ${today.xp} of ${s.dailyGoal} XP`}>
-            <div>
-              <div style={{ fontSize: 20, fontWeight: 700 }}>{goalP >= 1 ? <Icon name="target" className="ic-gold" size="1.2em" /> : <CountUp value={today.xp} />}</div>
-              <div className="small muted" style={{ fontSize: 'calc(13px * var(--text-scale))' }}>/ {s.dailyGoal} XP</div>
-            </div>
-          </ProgressRing>
-          <div className="grow stack-s" style={{ flex: '1 1 120px' }}>
-            <div className="spread"><strong>Level {lv.level}</strong><span className="small muted">{lv.into}/{lv.span} XP</span></div>
-            <div className="bar gold" role="progressbar" aria-label="Level progress" aria-valuenow={Math.round(lv.progress * 100)} aria-valuemin={0} aria-valuemax={100}>
-              <span style={{ width: `${Math.max(3, lv.progress * 100)}%` }} />
-            </div>
-            <span className="small muted">{rankFor(lv.level, exam.ranks)}</span>
-          </div>
-        </div>
-
-      </motion.section>
-
       <StyleOffer />
-
-      {hasBackend() && <TopPromo {...enter(3)} />}
 
       <motion.div className="stat-row" {...enter(3)}>
         <a className={`stat card link ${boltDone ? '' : 'glow'}`} href="#/bolt" onClick={() => sfx.tap()}>
@@ -182,6 +134,8 @@ export function Home() {
           <span className="ic-tile" style={{ '--tile-accent': accentOf(weak?.id) }} aria-hidden="true"><Icon name={iconOf(weak?.id)} /></span><span className="lbl">Weak spot</span>
         </a>
       </motion.div>
+
+      <motion.div {...enter(4)}><HomeShortcuts /></motion.div>
 
       {track.lang && (
         <motion.a className="card link row" href="#/write" onClick={() => sfx.tap()} {...enter(3)}>
@@ -199,31 +153,6 @@ export function Home() {
         </motion.a>
       )}
 
-      <motion.div {...enter(4)}><DailyQuests /></motion.div>
-
-      <motion.a className="card link stack-s" href="#/me" {...enter(5)}>
-        <div className="spread">
-          <strong className="ic-label"><Icon name="brain" style={{ color: 'var(--primary)' }} />Memory strength</strong>
-          <span style={{ fontWeight: 700, fontSize: 20 }}><CountUp value={ready} />%</span>
-        </div>
-        <div className="bar"><span style={{ width: `${Math.max(2, ready)}%` }} /></div>
-        <span className="small muted">How well you remember this question bank (fades if reviews wait too long).</span>
-        <div className="spread small">
-          <span className="ic-label"><Icon name="exam" />Mock estimate</span>
-          <strong>{est ? `${est.score}%` : 'take a full mock'}</strong>
-        </div>
-        <span className="small muted">
-          {examIn != null && examIn >= 0 && <><Icon name="plan" /> Exam in {examIn} day{examIn === 1 ? '' : 's'} · </>}
-          {bookable ? <><Icon name="ok" className="ic-ok" /> Ready to book: two timed full mocks at 80%+.</> : `Book when two timed full mocks reach 80%+. Pass mark is ${exam.passing}%.`}
-        </span>
-      </motion.a>
-
-      <motion.aside className="card tight row" style={{ alignItems: 'flex-start' }} {...enter(6)} aria-label="Tip">
-        <span className="ic-tile sm gold" aria-hidden="true"><Icon name="idea" /></span>
-        <p className="small">{tip}</p>
-      </motion.aside>
-
-      <InstallHelpButton />
     </main>
   );
 }

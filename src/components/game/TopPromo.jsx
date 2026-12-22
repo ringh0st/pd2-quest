@@ -1,4 +1,4 @@
-// Home: the Top players card, made to stand out (gold, medals, prizes), with your place this week when you've
+// Me: the Top players card, made to stand out (gold, medals, prizes), with your place this week when you've
 // looked at the list, and the time left. Opens the full list.
 import { motion } from 'motion/react';
 import { Icon } from '../icons/Icon.jsx';
