@@ -5,7 +5,7 @@ import {
   MessageSquareWarning, Flame, Coins, Trophy, House, Map, Layers, Flag, User, Zap, SquareParking, Settings, Check, X, ChevronRight,
   ChevronDown, ArrowLeft, ArrowRight, Star, Lock, LockOpen, Target, Gift, Snowflake, Rocket, Sparkles, Brain, Timer,
   CalendarDays, Lightbulb, Repeat, Skull, Swords, Heart, HeartCrack, Shirt, Palette, PartyPopper, Wrench, Pause,
-  Play, Download, Upload, Share, Plus, BookOpen, Network, Crown, Medal, Bug, Gauge, Workflow, LayoutTemplate, ShieldCheck,
+  Play, Download, Upload, Share, Plus, BookOpen, Network, Table2, Crown, Medal, Bug, Gauge, Workflow, LayoutTemplate, ShieldCheck,
   Smartphone, Bell, Clock, TrendingUp, Hand, Scissors, PenLine, Mountain, Leaf, Sun, Moon, Award, Puzzle,
   FlaskConical, Cpu, Infinity as InfinityIcon, TriangleAlert, RotateCcw, WrapText, MoveHorizontal, ListChecks,
   Compass, Library, Hourglass, Shuffle, Eye, Sprout, Dumbbell, Smile, Coffee, MessageCircle, CircleCheck,
@@ -33,7 +33,7 @@ export const ICONS = {
   download: Download, upload: Upload, share: Share, add: Plus, bell: Bell, phone: Smartphone, scissors: Scissors,
   hand: Hand, party: PartyPopper, shirt: Shirt, palette: Palette, tools: Wrench, smile: Smile, coffee: Coffee,
   report: MessageSquareWarning, chat: MessageCircle, leaf: Leaf, sun: Sun, moon: Moon, sunrise: Sunrise, mountain: Mountain, bot: Bot, apple: Apple,
-  bookmark: Bookmark, notebook: NotebookPen, mindmap: Network, search: Search, trash: Trash2,
+  bookmark: Bookmark, notebook: NotebookPen, mindmap: Network, glance: Table2, search: Search, trash: Trash2,
 };
 
 /**

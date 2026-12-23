@@ -4,6 +4,7 @@
 // so a fixed typo reaches the notebook and a removed lesson still shows what was saved.
 
 import { roleOf } from './lessonStyle.js';
+import { diagramSpeech } from './diagram.js';
 
 const SNAP_CHARS = 600;
 
@@ -16,7 +17,7 @@ const clip = (t) => (typeof t === 'string' ? t.slice(0, SNAP_CHARS) : '');
 
 /** The entry for a lesson card (`ci` is its index in the lesson). */
 export function cardEntry(lessonId, ci, card) {
-  return { key: `card:${lessonId}:${ci}`, kind: 'card', lesson: lessonId, card: ci, title: clip(card.title), text: clip(card.body ?? (card.items ?? []).join(' · ')) };
+  return { key: `card:${lessonId}:${ci}`, kind: 'card', lesson: lessonId, card: ci, title: clip(card.title), text: clip(card.body ?? (card.type === 'diagram' ? diagramSpeech(card).filter(Boolean).join(' · ') : (card.items ?? []).join(' · '))) };
 }
 
 /** The entry for a key term of a lesson. */

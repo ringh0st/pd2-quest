@@ -1949,3 +1949,43 @@ body:has(.app.with-nav) .review-bar.above-nav { margin-left: 0; }
 .km .grow { stroke-dasharray: 600; stroke-dashoffset: 600; animation: km-grow .6s ease-out .05s forwards; }
 @keyframes km-grow { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .km .pop, .km .grow { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; } }
+
+/* ---------- "At a glance" cards (engine/diagram.js): one small table or diagram ---------- */
+.lesson-card.is-diagram .kind { color: var(--primary); }
+.dg-scroll { overflow-x: auto; margin: 0 -4px; }
+.dg-table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+.dg-table th, .dg-table td { padding: 8px 6px; border-bottom: 1px solid var(--hairline); vertical-align: middle; }
+.dg-table tr:last-child > * { border-bottom: 0; }
+.dg-table { overflow-wrap: normal; hyphens: manual; }
+.dg-table thead th { color: var(--text-muted); font-weight: 800; text-align: center; white-space: nowrap; }
+.dg-table thead th:first-child, .dg-table tbody th { text-align: start; }
+.dg-table tbody th { font-weight: 800; }
+.dg-table td { text-align: center; }
+.dg-yes { color: var(--correct); }
+.dg-no { color: var(--incorrect); }
+.dg-yes svg, .dg-no svg { width: 1.3em; height: 1.3em; stroke-width: 3; }
+.dg-ladder, .dg-steps, .dg-chooser { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dg-ladder li { display: grid; gap: 4px; }
+.dg-between { justify-self: center; font-size: var(--fs-small); font-weight: 800; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; }
+.dg-rung { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-m); background: var(--surface-2); border: 2px solid transparent; }
+.dg-ladder li.hit .dg-rung { background: var(--primary-soft); border-color: var(--primary); }
+.dg-rung-text { flex: 1; display: grid; }
+.dg-rung-text small { color: var(--text-muted); font-size: var(--fs-small); }
+.dg-value { font-weight: 900; font-size: 1.1em; }
+.dg-steps { counter-reset: dg; }
+.dg-steps li { counter-increment: dg; display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center; font-size: var(--fs-small); font-weight: 700; }
+.dg-steps li::before { content: counter(dg); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font-weight: 900; }
+.dg-steps li { padding-inline-end: 4px; }
+.dg-steps li.key { background: color-mix(in srgb, var(--gold) 24%, var(--surface)); border-radius: var(--radius-s); outline: 2px solid var(--gold-ledge); }
+.dg-chooser li { display: grid; gap: 6px; }
+.dg-ask { margin: 0; padding: 8px 12px; border-radius: var(--radius-s); background: var(--surface-2); font-weight: 800; }
+.dg-paths { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-inline-start: 14px; padding-inline-start: 10px; border-inline-start: 3px dashed var(--hairline); }
+.dg-paths p { margin: 0; padding: 6px 8px; border-radius: var(--radius-s); font-size: var(--fs-small); }
+.dg-paths b { display: block; }
+.dg-yes-path { background: var(--correct-bg); }
+.dg-no-path { background: var(--surface-2); color: var(--text-muted); }
+.dg-no-path:only-child, .dg-chooser li:last-child .dg-no-path { color: var(--text); background: var(--correct-bg); }
+@media (max-width: 360px) {
+  .dg-table th, .dg-table td { padding: 7px 3px; }
+  .dg-table thead th { font-size: 0.86em; }
+}

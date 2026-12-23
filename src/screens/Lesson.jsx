@@ -28,6 +28,7 @@ import { cardSpeech, termSpeech } from '../lib/speechText.js';
 import { useShortcuts } from '../hooks/useShortcuts.js';
 import { FeedbackButton } from '../components/FeedbackButton.jsx';
 import { AdminEditButton } from '../components/admin/AdminEditButton.jsx';
+import { DiagramCard } from '../components/lesson/DiagramCard.jsx';
 import { ExampleList, FormTable } from '../components/language/LanguageCards.jsx';
 import { useContentVersion } from '../hooks/useContentVersion.js';
 import { artUrl } from '../lib/art.js';
@@ -43,6 +44,7 @@ const KIND_LABEL = {
   trap: <span className="ic-label"><Icon name="warn" />Exam trap</span>,
   examples: <span className="ic-label"><Icon name="speaker" />Examples</span>,
   table: <span className="ic-label"><Icon name="layers" />Forms</span>,
+  diagram: <span className="ic-label"><Icon name="glance" />At a glance</span>,
 };
 
 /** One clear label per card. Titled teaching cards get their own label instead of a doubled one. */
@@ -69,11 +71,12 @@ export function CardContent({ card, glossary = () => undefined, tools, place }) 
       </div>
       {artUrl(card.art) && <figure className="card-art"><img src={artUrl(card.art)} alt={card.alt ?? ''} width="360" height="220" decoding="async" /></figure>}
       {cardLabel(card).title && <h2><Rich text={cardLabel(card).title} /></h2>}
-      {card.body && card.type !== 'code' && <p><Rich text={card.body} glossary={glossary(0)} /></p>}
+      {card.body && card.type !== 'code' && card.type !== 'diagram' && <p><Rich text={card.body} glossary={glossary(0)} /></p>}
       {card.type === 'list' && <ul>{card.items.map((it, k) => <li key={k}><Rich text={it} glossary={glossary(1 + k)} /></li>)}</ul>}
       {card.type === 'code' && <><CodeBlock code={card.code} lang={card.lang} />{card.body && <p className="small"><Rich text={card.body} glossary={glossary(last)} /></p>}</>}
       {card.type === 'examples' && <ExampleList items={card.items} />}
       {card.type === 'table' && <FormTable head={card.head} rows={card.rows} />}
+      {card.type === 'diagram' && <DiagramCard card={card} glossary={glossary} />}
       {card.type === 'try' && place && <TryCard card={card} lessonId={place.lesson} cardIndex={place.card} />}
     </>
   );

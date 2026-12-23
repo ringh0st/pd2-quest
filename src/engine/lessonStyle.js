@@ -7,6 +7,7 @@
 export const PARTS = [
   { id: 'story', icon: 'sparkles', label: 'Story and pictures', hint: 'The “Picture it” scene that ties the idea to a story.' },
   { id: 'explain', icon: 'chat', label: 'Explanations', hint: 'How it works, step by step, with lists and examples.' },
+  { id: 'visual', icon: 'glance', label: 'Tables and diagrams', hint: 'The idea at a glance, where a picture says it faster than words.' },
   { id: 'code', icon: 'code', label: 'Code to try', hint: 'Examples you can copy and run in your own org.' },
   { id: 'try', icon: 'hand', label: 'Try it yourself', hint: 'One tiny task per lesson to do in your own practice org.' },
   { id: 'traps', icon: 'warn', label: 'Exam traps', hint: 'The mistakes the exam likes to test.' },
@@ -15,7 +16,7 @@ export const PARTS = [
 /** Parts that teach: at least one of them always stays on. */
 export const TEACHING = ['story', 'explain', 'code'];
 
-export const FULL_STYLE = { story: true, explain: true, code: true, try: true, traps: true, summary: true, quizFirst: false };
+export const FULL_STYLE = { story: true, explain: true, visual: true, code: true, try: true, traps: true, summary: true, quizFirst: false };
 
 /** A saved style, made safe: unknown keys dropped, missing ones full, never without a teaching part. */
 export function normalizeStyle(saved) {
@@ -45,6 +46,7 @@ export function roleOf(card, index, cards) {
   const t = card.title ?? '';
   if (card.picture || t.startsWith('Think of it like')) return 'story';
   if (card.type === 'try') return 'try';
+  if (card.type === 'diagram') return 'visual';
   if (card.type === 'code') return 'code';
   if (card.type === 'trap') return 'traps';
   if (t === 'Remember it') return 'summary';
@@ -54,7 +56,11 @@ export function roleOf(card, index, cards) {
 /** Indexes of the cards this style shows, in lesson order. */
 export function visibleCardIndexes(cards, style) {
   const s = normalizeStyle(style);
-  return cards.map((c, k) => [k, roleOf(c, k, cards)]).filter(([, role]) => role === 'core' || s[role]).map(([k]) => k);
+  // An "At a glance" card can stand in for a card that says the same in words (`replaces`: that card's title)
+  const replaced = new Set(s.visual ? cards.filter((c) => c.type === 'diagram' && c.replaces).map((c) => c.replaces) : []);
+  return cards.map((c, k) => [k, roleOf(c, k, cards)])
+    .filter(([k, role]) => role === 'core' || (s[role] && !replaced.has(cards[k].title)))
+    .map(([k]) => k);
 }
 
 /** A short name for a style, for Settings and the lesson screen. */
@@ -72,16 +78,16 @@ export const STYLE_QUIZ = [
   {
     id: 'helps', ask: 'When you learn something new, what helps most?',
     answers: [
-      { id: 'story', icon: 'sparkles', text: 'A story or a picture', set: { story: true } },
-      { id: 'clear', icon: 'chat', text: 'A clear, short explanation', set: { story: false, explain: true } },
-      { id: 'doing', icon: 'code', text: 'Trying it myself', set: { code: true, try: true } },
+      { id: 'story', icon: 'sparkles', text: 'A story or a picture', set: { story: true, visual: true } },
+      { id: 'clear', icon: 'chat', text: 'A clear, short explanation', set: { story: false, explain: true, visual: true } },
+      { id: 'doing', icon: 'code', text: 'Trying it myself', set: { code: true, try: true, visual: false } },
     ],
   },
   {
     id: 'amount', ask: 'How much do you want to read?',
     answers: [
       { id: 'all', icon: 'book', text: 'Everything. I like the full picture', set: {} },
-      { id: 'needed', icon: 'target', text: 'Just what I need to pass', set: { explain: false, code: false, try: false, traps: true, summary: true } },
+      { id: 'needed', icon: 'target', text: 'Just what I need to pass', set: { explain: false, visual: true, code: false, try: false, traps: true, summary: true } },
     ],
   },
   {

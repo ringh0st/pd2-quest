@@ -472,6 +472,26 @@
           "alt": "Leo draws today's specials on a chalkboard beside a delivered box of identical menus, while Sam hands two guests the same menu with French and Japanese flags."
         },
         {
+          "type": "diagram",
+          "shape": "chooser",
+          "title": "Where should this value live?",
+          "steps": [
+            {
+              "ask": "Do people read it, in their own language?",
+              "yes": "Custom label"
+            },
+            {
+              "ask": "Must it differ per user or profile?",
+              "yes": "Hierarchy custom setting"
+            },
+            {
+              "ask": "Should it deploy with your code, and tests see it?",
+              "yes": "Custom metadata type"
+            }
+          ],
+          "last": "Custom setting: data that stays in this org"
+        },
+        {
           "type": "text",
           "title": "First: what is metadata?",
           "body": "Metadata describes the shape of things: a field called Price is metadata, the 9.50 in it is data. A custom metadata type is Maya's own object whose records count as metadata too; its name ends in `__mdt`. Each record has a Label for people (Gold tier), a **DeveloperName** for code (`Gold`) and a **record API name**, type plus name: `Discount.Gold`."
@@ -650,6 +670,31 @@
           ],
           "art": "fund-school-rules",
           "alt": "A child at a desk raises a blue flag, with dashed arrows up to their classroom and on to the school, which flies a green flag."
+        },
+        {
+          "type": "diagram",
+          "shape": "ladder",
+          "title": "Which value does Sam get?",
+          "steps": [
+            {
+              "label": "User",
+              "say": "Sam's own value",
+              "value": "none"
+            },
+            {
+              "label": "Profile",
+              "say": "Sam's profile: Sales",
+              "value": "25%",
+              "hit": true
+            },
+            {
+              "label": "Org",
+              "say": "company-wide default",
+              "value": "10%"
+            }
+          ],
+          "between": "if blank",
+          "body": "Sam has no value of their own, so `getInstance()` stops at the profile and gives **25%**. The org's 10% is never reached."
         },
         {
           "type": "code",

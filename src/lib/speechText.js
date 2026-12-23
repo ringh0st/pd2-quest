@@ -1,6 +1,7 @@
 // What each read-aloud button says, in one place. The app reads these texts, and scripts/make-voice-audio.mjs
 // records the same texts with the natural voice ahead of time, so every clip matches its button exactly.
 // Pure: no React, no DOM (the recording script imports it in Node).
+import { diagramSpeech } from '../engine/diagram.js';
 
 const LETTERS = 'ABCDEF';
 
@@ -25,7 +26,8 @@ export const cardSpeech = (card) =>
     ...(card.items ?? []).map((it) => (typeof it === 'string' ? it : it?.en)),
     ...(card.type === 'try' ? [...(card.path ? [card.path.join(', then ')] : []), ...card.steps, card.code ? 'There is code to paste on this card.' : '', `You should see: ${card.see}`] : []),
     card.type === 'code' ? 'There is a code example on this card.' : '',
-    card.type === 'table' ? 'There is a table of forms on this card.' : '']
+    card.type === 'table' ? 'There is a table of forms on this card.' : '',
+    ...(card.type === 'diagram' ? diagramSpeech(card) : [])]
     .filter(Boolean).join('. ');
 
 export const termSpeech = (term) => `${term.term}. ${term.say}`;

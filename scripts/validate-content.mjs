@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { TRACKS } from '../src/lib/track.js';
 import { termMatcher, firstMentions } from '../src/lib/terms.js';
 import { isTryCard, tryProblems } from '../src/engine/tryIt.js';
+import { isDiagramCard, diagramProblems } from '../src/engine/diagram.js';
 // A key term that is an abbreviation (SOQL, DML, GMT…) must say what its letters stand for: the letters show up, in
 // order, as the first letters of words in its meaning ("Salesforce Object Query Language"), small words allowed between.
 // Code keywords written in capitals are not abbreviations.
@@ -45,10 +46,12 @@ const qids = new Set(d.questions.map(q => q.id));
 const lids = new Set(d.lessons.map(l => l.id));
 if (qids.size !== d.questions.length) err.push('dup qid');
 for (const l of d.lessons) {
-  // 4–9 teaching cards; a Try it card (engine/tryIt.js) is an optional extra: at most one, never counted
-  const teach = l.cards.filter((c) => !isTryCard(c)).length;
+  // 4–9 teaching cards; a Try it card (engine/tryIt.js) and an "At a glance" card (engine/diagram.js) are optional
+  // extras: at most one of each, never counted
+  const teach = l.cards.filter((c) => !isTryCard(c) && !isDiagramCard(c)).length;
   if (teach < 4 || teach > 9) err.push(l.id + ' cards ' + teach);
-  if (l.cards.length - teach > 1) err.push(l.id + ' has more than one Try it card');
+  if (l.cards.filter(isTryCard).length > 1) err.push(l.id + ' has more than one Try it card');
+  if (l.cards.filter(isDiagramCard).length > 1) err.push(l.id + ' has more than one At a glance card');
   if (l.check.length < 2 || l.check.length > 3) err.push(l.id + ' check count');
   for (const c of l.check) { if (!qids.has(c)) err.push('missing check ' + c); else if (d.questions.find(q=>q.id===c).lesson!==l.id) err.push('check lesson mismatch '+c); }
   if (l.terms) {
@@ -68,6 +71,11 @@ for (const l of d.lessons) {
   }
   for (const c of l.cards) {
     if (isTryCard(c)) { tryProblems(c).forEach((p) => err.push(`${l.id} try card: ${p}`)); continue; }
+    if (isDiagramCard(c)) {
+      diagramProblems(c).forEach((p) => err.push(`${l.id} At a glance card: ${p}`));
+      if (c.replaces !== undefined && !l.cards.some((o, k) => k > 0 && o !== c && o.title === c.replaces && o.title !== 'In plain words')) err.push(`${l.id} At a glance card replaces a card that isn't there: ${c.replaces}`);
+      continue;
+    }
     const w = ((c.body||'')+' '+(c.items||[]).map(itemText).join(' ')).split(/\s+/).length; if (w > 65 + (c.type === 'examples' ? 40 : 0)) err.push(`${l.id} card words ${w}: ${(c.title||c.body||'').slice(0,30)}`);
     const artFile = (ext) => typeof c.art === 'string' && existsSync(new URL(`../src/assets/art/${c.art}.${ext}`, import.meta.url));
     if (c.art !== undefined && !artFile('svg') && !artFile('webp')) err.push(`${l.id} art not found: ${c.art}`);
