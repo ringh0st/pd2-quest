@@ -23,6 +23,18 @@ test('diagrams show only with the visual part, and stand in for the card they re
   const cards = [{ title: 'In plain words', type: 'text' }, { title: 'List', type: 'list' }, { ...ladder, replaces: 'List' }];
   assert.deepEqual(visibleCardIndexes(cards, FULL_STYLE), [0, 2]);
   assert.deepEqual(visibleCardIndexes(cards, { ...FULL_STYLE, visual: false }), [0, 1]);
+  // a diagram titled like the card it replaces still shows
+  const same = [{ title: 'In plain words', type: 'text' }, { title: 'List', type: 'list' }, { ...ladder, title: 'List', replaces: 'List' }];
+  assert.deepEqual(visibleCardIndexes(same, FULL_STYLE), [0, 2]);
+});
+
+test('every PD2 diagram is visible with the full style', () => {
+  for (const f of readdirSync('src/data/pd2').filter((f) => f.endsWith('.json'))) {
+    for (const l of JSON.parse(readFileSync(`src/data/pd2/${f}`)).lessons ?? []) {
+      const at = l.cards.findIndex(isDiagramCard);
+      if (at >= 0) assert.ok(visibleCardIndexes(l.cards, FULL_STYLE).includes(at), l.id);
+    }
+  }
 });
 
 test('every lesson has at most one At a glance card, and every one is well formed', () => {

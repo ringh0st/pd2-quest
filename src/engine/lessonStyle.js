@@ -59,7 +59,7 @@ export function visibleCardIndexes(cards, style) {
   // An "At a glance" card can stand in for a card that says the same in words (`replaces`: that card's title)
   const replaced = new Set(s.visual ? cards.filter((c) => c.type === 'diagram' && c.replaces).map((c) => c.replaces) : []);
   return cards.map((c, k) => [k, roleOf(c, k, cards)])
-    .filter(([k, role]) => role === 'core' || (s[role] && !replaced.has(cards[k].title)))
+    .filter(([k, role]) => role === 'core' || (s[role] && (role === 'visual' || !replaced.has(cards[k].title))))
     .map(([k]) => k);
 }
 
