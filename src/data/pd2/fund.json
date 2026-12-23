@@ -33,6 +33,23 @@
           ]
         },
         {
+          "type": "diagram",
+          "shape": "chooser",
+          "title": "Which sharing keyword?",
+          "replaces": "Which one when?",
+          "steps": [
+            {
+              "ask": "A service or utility class many callers share?",
+              "yes": "`inherited sharing`: each caller decides"
+            },
+            {
+              "ask": "One query must find rows the user can't see?",
+              "yes": "`without sharing`, for just that query"
+            }
+          ],
+          "last": "`with sharing`: the safe default for code a user starts, like an LWC controller"
+        },
+        {
           "type": "list",
           "title": "Which one when?",
           "items": [
@@ -194,6 +211,27 @@
           "lang": "apex",
           "code": "if (Schema.sObjectType.Contact.fields.Email.isUpdateable()) {\n  // safe to set Email\n}",
           "body": "The classic check: ask the field's describe whether this user may edit it. It's handy for branching, like hiding an Edit button. Related: `isAccessible()` (read), `isCreateable()`, and `isDeletable()` on the object. Still valid, but wordy, and easy to forget a field."
+        },
+        {
+          "type": "diagram",
+          "shape": "chooser",
+          "title": "Which access check?",
+          "replaces": "Which one when?",
+          "steps": [
+            {
+              "ask": "Should it fail when access is missing?",
+              "yes": "`WITH USER_MODE` and `as user`"
+            },
+            {
+              "ask": "Must the work go on, minus hidden fields?",
+              "yes": "`stripInaccessible`"
+            },
+            {
+              "ask": "Just show or hide one button or field?",
+              "yes": "Describe checks like `isUpdateable()`"
+            }
+          ],
+          "last": "Older code you maintain: `WITH SECURITY_ENFORCED` (read checks only)"
         },
         {
           "type": "list",

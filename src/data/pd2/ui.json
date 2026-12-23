@@ -150,6 +150,27 @@
           "body": "In `getRecord`, one field in `fields` that the user can't see makes the whole call fail. Even the fields they *can* see disappear. Put fields some users may not see in `optionalFields`. Those are quietly left out instead."
         },
         {
+          "type": "diagram",
+          "shape": "chooser",
+          "title": "Which record form?",
+          "replaces": "Pick a base record component (ready-made forms)",
+          "steps": [
+            {
+              "ask": "Fastest, least code, standard layout?",
+              "yes": "`lightning-record-form` (`view`, `edit`, `readonly`)"
+            },
+            {
+              "ask": "Read-only, your own layout?",
+              "yes": "`lightning-record-view-form` + `lightning-output-field`"
+            },
+            {
+              "ask": "Editing, your own layout or hooks?",
+              "yes": "`lightning-record-edit-form` + `lightning-input-field` + `lightning-messages`"
+            }
+          ],
+          "last": "`getRecord` and `updateRecord` with your own inputs"
+        },
+        {
           "type": "list",
           "title": "Pick a base record component (ready-made forms)",
           "items": [
@@ -268,6 +289,27 @@
           "lang": "js",
           "code": "import { getRelatedListRecords } from 'lightning/uiRelatedListApi';\n\n@wire(getRelatedListRecords, {\n  parentRecordId: '$recordId',\n  relatedListId: 'Contacts',\n  fields: ['Contact.Name', 'Contact.Email']\n})\ncontacts;   // rows in contacts.data.records",
           "body": "`getRelatedListRecords` reads the children in one related list. Give it `parentRecordId` (with `$`, so it reacts), the `relatedListId`, which is the relationship name like `Contacts`, and fields written `Object.Field`. `getRecord` reads one record only, never its list of children."
+        },
+        {
+          "type": "diagram",
+          "shape": "chooser",
+          "title": "Which LDS tool?",
+          "replaces": "Which LDS tool?",
+          "steps": [
+            {
+              "ask": "SOQL filters, aggregates or many objects?",
+              "yes": "Call Apex instead"
+            },
+            {
+              "ask": "Children in one related list?",
+              "yes": "`getRelatedListRecords`"
+            },
+            {
+              "ask": "Fields, labels or picklist values?",
+              "yes": "`getObjectInfo`, `getPicklistValues`"
+            }
+          ],
+          "last": "`getRecord` for one record, `getRecords` for several by Id"
         },
         {
           "type": "list",
@@ -588,6 +630,19 @@
           "alt": "A cut-open hotel with four rooms: a painter building one, a guest checking in, a housekeeper making a bed, and a suitcase rolling out the door."
         },
         {
+          "type": "diagram",
+          "shape": "steps",
+          "title": "The lifecycle in order",
+          "replaces": "The lifecycle in order",
+          "steps": [
+            "`constructor()`: `super()` first; public properties not set yet",
+            "`connectedCallback()`: on the page; parent, then child",
+            "`renderedCallback()`: after each render; child, then parent",
+            "`disconnectedCallback()`: removed; clean up"
+          ],
+          "body": "`errorCallback(error, stack)` sits outside the line: it catches errors from child components."
+        },
+        {
           "type": "list",
           "title": "The lifecycle in order",
           "items": [
@@ -717,6 +772,23 @@
           "body": "It works like a family house. Parents **hand notes down** to kids (`@api`). Kids **shout up the stairs** (events). Neighbors use the **street mailbox** (Lightning Message Service). A shout normally stops at the first closed door, though: the component's shadow boundary.",
           "art": "ui-house-notes",
           "alt": "A cut-away house: a grandmother lowers an @API note to a child, a boy shouts up the stairs at a closed door, and a letter flies to the LMS mailbox."
+        },
+        {
+          "type": "diagram",
+          "shape": "chooser",
+          "title": "Which way to talk?",
+          "replaces": "Pick the channel",
+          "steps": [
+            {
+              "ask": "Parent to child?",
+              "yes": "`@api` property for data, `@api` method like `reset()`"
+            },
+            {
+              "ask": "Child to parent?",
+              "yes": "`CustomEvent`: the child says what happened"
+            }
+          ],
+          "last": "Unrelated, even across LWC, Aura, Visualforce: Lightning Message Service (no Visualforce in the mobile app)"
         },
         {
           "type": "list",

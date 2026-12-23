@@ -141,6 +141,40 @@
           "body": "Tests can't query the standard price book, but `Test.getStandardPricebookId()` returns its Id with no `SeeAllData`. A product needs a standard price before any custom price. Skip it and the custom `PricebookEntry` insert fails with `STANDARD_PRICE_NOT_DEFINED`. So insert the standard entry first, then the custom one."
         },
         {
+          "type": "diagram",
+          "shape": "compare",
+          "title": "What does a test see?",
+          "replaces": "Visible in a test, or not?",
+          "head": [
+            "",
+            "Visible",
+            "Can insert"
+          ],
+          "rows": [
+            [
+              "Custom metadata (`__mdt`)",
+              "yes",
+              "no"
+            ],
+            [
+              "Setup objects: `User`, `Profile`, `RecordType`…",
+              "yes",
+              "yes"
+            ],
+            [
+              "Custom setting records",
+              "no",
+              "yes"
+            ],
+            [
+              "Object records",
+              "no",
+              "yes"
+            ]
+          ],
+          "note": "Hidden ones exist only if the test makes them."
+        },
+        {
           "type": "list",
           "title": "Visible in a test, or not?",
           "items": [
@@ -638,6 +672,26 @@
             "`Continuation` (long-running callout from a component): `Test.setContinuationResponse` plus `Test.invokeContinuationMethod`",
             "Your own Apex class, no callout: the Stub API (next lesson)"
           ]
+        },
+        {
+          "type": "diagram",
+          "shape": "chooser",
+          "title": "Which mock?",
+          "steps": [
+            {
+              "ask": "SOAP classes from WSDL2Apex?",
+              "yes": "`WebServiceMock`"
+            },
+            {
+              "ask": "A fixed body from a file?",
+              "yes": "`StaticResourceCalloutMock` (one file per endpoint: `MultiStaticResourceCalloutMock`)"
+            },
+            {
+              "ask": "Your own Apex class, no callout?",
+              "yes": "The Stub API"
+            }
+          ],
+          "last": "An `Http` callout with your own logic: `HttpCalloutMock`"
         },
         {
           "type": "trap",
@@ -1328,6 +1382,40 @@
           "body": "Picture building a house. A **sandbox** is a practice copy of the real house. A **scratch org** is a pop-up tent built from blueprints (your Git repo), then thrown away. A **package** is a flat-pack kit you can ship and upgrade. Only Partial Copy and Full sandboxes copy real data, though.",
           "art": "test-house-build",
           "alt": "A child builds a tiny house in a SANDBOX beside a real house, near a SCRATCH ORG tent with a blueprint and a courier wheeling a flat-pack box."
+        },
+        {
+          "type": "diagram",
+          "shape": "compare",
+          "title": "Which sandbox?",
+          "replaces": "Sandbox cheat sheet",
+          "head": [
+            "",
+            "Copies",
+            "Refresh every"
+          ],
+          "rows": [
+            [
+              "Developer",
+              "metadata, 200 MB",
+              "1 day"
+            ],
+            [
+              "Developer Pro",
+              "metadata, 1 GB",
+              "1 day"
+            ],
+            [
+              "Partial Copy",
+              "metadata + sample data (template)",
+              "5 days"
+            ],
+            [
+              "Full",
+              "everything",
+              "29 days"
+            ]
+          ],
+          "note": "Full is the one for performance tests, UAT and staging."
         },
         {
           "type": "list",

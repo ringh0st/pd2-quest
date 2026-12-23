@@ -692,6 +692,35 @@
           "body": "`start()` finds the records once, `execute()` runs once per chunk, and `finish()` runs once at the end (send a summary, start the next job). Each `execute()` gets **fresh governor limits**, so one bad chunk fails alone and the others still save. Start it with `Database.executeBatch(new CleanupBatch(), 200)`."
         },
         {
+          "type": "diagram",
+          "shape": "compare",
+          "title": "QueryLocator or Iterable?",
+          "replaces": "`QueryLocator` vs `Iterable`",
+          "head": [
+            "",
+            "`QueryLocator`",
+            "`Iterable`"
+          ],
+          "rows": [
+            [
+              "Most records",
+              "50 million",
+              "50,000"
+            ],
+            [
+              "Biggest scope",
+              "2,000",
+              "no limit"
+            ],
+            [
+              "Custom or non-SOQL source",
+              "no",
+              "yes"
+            ]
+          ],
+          "note": "A child subquery in a `QueryLocator` stops chunking and slows the batch: query children in `execute()`."
+        },
+        {
           "type": "list",
           "title": "`QueryLocator` vs `Iterable`",
           "items": [
@@ -835,6 +864,30 @@
           "type": "text",
           "title": "Monitoring",
           "body": "Batch, Queueable and future jobs all show up in `AsyncApexJob` and on the Apex Jobs page, with status and error counts. `System.enqueueJob` and `Database.executeBatch` return the job Id, so you can query that one job. A future method returns nothing, so you have to search for it. `System.schedule` returns a `CronTrigger` Id."
+        },
+        {
+          "type": "diagram",
+          "shape": "chooser",
+          "title": "Which async tool?",
+          "steps": [
+            {
+              "ask": "Millions of records?",
+              "yes": "Batch Apex"
+            },
+            {
+              "ask": "Must it run at a set time?",
+              "yes": "Schedulable"
+            },
+            {
+              "ask": "Many listeners the sender doesn't know?",
+              "yes": "Platform Events"
+            },
+            {
+              "ask": "Records as input, a job Id, chaining or a delay?",
+              "yes": "Queueable (add a Finalizer for cleanup)"
+            }
+          ],
+          "last": "A simple callout with Ids: `@future(callout=true)` or Queueable"
         },
         {
           "type": "trap",
@@ -1072,6 +1125,35 @@
         {
           "type": "trap",
           "body": "A change event trigger has **no Trigger.old**. It's an after insert trigger on the event, not on the record, and it runs later, in its own transaction, as the Automated Process user. To see what changed, read `changedFields` in the header. Never send null fields on to another system as if they were real values."
+        },
+        {
+          "type": "diagram",
+          "shape": "compare",
+          "title": "CDC, event or outbound message?",
+          "replaces": "CDC, platform event or outbound message?",
+          "head": [
+            "",
+            "CDC",
+            "Platform event"
+          ],
+          "rows": [
+            [
+              "Who publishes",
+              "Salesforce, on record changes",
+              "you, for moments like 'payment failed'"
+            ],
+            [
+              "You design the fields",
+              "no",
+              "yes"
+            ],
+            [
+              "Can send before commit",
+              "no",
+              "yes"
+            ]
+          ],
+          "note": "Outbound message: no code; Salesforce pushes chosen fields as SOAP to one endpoint and retries for 24 hours."
         },
         {
           "type": "list",
@@ -1549,6 +1631,28 @@
           "body": "A test makes no HTTP call. Build a **RestRequest** yourself: URI, method, headers, `params` and `requestBody` (a Blob). Assign it, plus a new `RestResponse`, to `RestContext`, then call the static method. Cover bad input too: missing headers, wrong values and the status codes you set."
         },
         {
+          "type": "diagram",
+          "shape": "ladder",
+          "title": "Which class answers?",
+          "steps": [
+            {
+              "label": "Exact `urlMapping` match",
+              "say": "always wins"
+            },
+            {
+              "label": "Longest wildcard match",
+              "say": "`/orders/returns/*` beats `/orders/*`"
+            },
+            {
+              "label": "404",
+              "say": "no match; mappings are case-sensitive"
+            }
+          ],
+          "between": "if none",
+          "body": "A tie between a namespaced class and an unnamespaced one: the namespaced class wins.",
+          "replaces": "Which class answers?"
+        },
+        {
           "type": "list",
           "title": "Which class answers?",
           "items": [
@@ -1638,6 +1742,27 @@
           "lang": "apex",
           "code": "@InvocableMethod(label='Get Credit Score')\npublic static List<Integer> getScores(List<Id> ids) {\n    Map<Id, Account> byId = new Map<Id, Account>(\n        [SELECT Credit_Score__c FROM Account WHERE Id IN :ids]);\n    List<Integer> out = new List<Integer>();\n    for (Id i : ids) {               // loop the INPUTS\n        Account a = byId.get(i);\n        out.add(a?.Credit_Score__c?.intValue()); // null if none\n    }\n    return out;\n}",
           "body": "One query for the whole batch. Looping over the inputs (not the query rows) keeps every output lined up with its interview, even when a record has no score."
+        },
+        {
+          "type": "diagram",
+          "shape": "chooser",
+          "title": "Flow or trigger?",
+          "replaces": "Flow or trigger?",
+          "steps": [
+            {
+              "ask": "Undelete, or a roll-up over a lookup?",
+              "yes": "Apex trigger"
+            },
+            {
+              "ask": "Complex logic, heavy data or bulk callouts?",
+              "yes": "Apex (share it with Flow as an invocable action)"
+            },
+            {
+              "ask": "Simple updates to the same record?",
+              "yes": "Before-save flow"
+            }
+          ],
+          "last": "Flow, so admins can maintain it"
         },
         {
           "type": "list",

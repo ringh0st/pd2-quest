@@ -39,7 +39,7 @@ function Ladder({ card }) {
 
 function Steps({ card }) {
   const key = new Set(card.key ?? []);
-  return <ol className="dg-steps">{card.steps.map((s, i) => <li key={i} className={key.has(i) ? 'key' : undefined}><Rich text={s} /></li>)}</ol>;
+  return <ol className="dg-steps">{card.steps.map((s, i) => <li key={i} className={key.has(i) ? 'key' : undefined}><span><Rich text={s} /></span></li>)}</ol>;
 }
 
 function Chooser({ card }) {
@@ -48,10 +48,10 @@ function Chooser({ card }) {
       {card.steps.map((s, i) => (
         <li key={i}>
           <p className="dg-ask"><Rich text={s.ask} /></p>
-          <div className="dg-paths">
-            <p className="dg-yes-path"><b>Yes</b> <Rich text={s.yes} /></p>
-            <p className="dg-no-path"><b>No</b> {i < card.steps.length - 1 ? 'next question' : <Rich text={card.last} />}</p>
-          </div>
+          <p className="dg-yes-path"><b>Yes</b> <Rich text={s.yes} /></p>
+          {i < card.steps.length - 1
+            ? <p className="dg-no-path"><Icon name="down" /> No: next question</p>
+            : <p className="dg-yes-path dg-last"><b>No</b> <Rich text={card.last} /></p>}
         </li>
       ))}
     </ol>
