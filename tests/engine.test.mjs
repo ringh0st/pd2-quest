@@ -266,3 +266,30 @@ test('notebook: only facts can be saved, and it reads in course order', () => {
   assert.deepEqual(sorted.map((r) => r.title), ['X', 'Y', 'A', 'B', 'C', 'D', 'Z']);
   assert.deepEqual(groupByLesson(sorted).map((g) => g.lesson?.id ?? null), ['f1', 'f2', 'a1', null]);
 });
+
+import { tryProblems, tryKey, isTryCard } from '../src/engine/tryIt.js';
+
+const TRY_CARD = { type: 'try', title: 'Peek at the share table', mode: 'code', minutes: 3, lang: 'apex', code: 'System.debug(1);',
+  steps: ['Open the console.', 'Run it.'], see: 'A line.', show: 'One debug line.', check: { q: 'What?', options: ['A', 'B'], answer: 1 } };
+
+test('try it: a well formed card passes, broken ones say why', () => {
+  assert.deepEqual(tryProblems(TRY_CARD), []);
+  assert.ok(tryProblems({ ...TRY_CARD, code: undefined }).some((p) => /code/.test(p)));
+  assert.ok(tryProblems({ ...TRY_CARD, mode: 'setup' }).some((p) => /path/.test(p)));
+  assert.ok(tryProblems({ ...TRY_CARD, check: { q: 'x', options: ['A'], answer: 0 } }).some((p) => /check/.test(p)));
+  assert.ok(tryProblems({ ...TRY_CARD, steps: Array(5).fill('step') }).some((p) => /steps/.test(p)));
+  assert.equal(tryKey('fund-3', 7), 'fund-3:7');
+  assert.ok(isTryCard(TRY_CARD) && !isTryCard({ type: 'code' }));
+});
+
+test('try it: its own lesson-style part, off for "just what I need", following Code for older saved styles', () => {
+  const cards = [{ title: 'In plain words', body: 'x' }, { type: 'code', title: 'c', code: 'x' }, TRY_CARD, { title: 'Remember it', body: 'y' }];
+  assert.equal(roleOf(TRY_CARD, 2, cards), 'try');
+  assert.deepEqual(visibleCardIndexes(cards, FULL_STYLE), [0, 1, 2, 3]);
+  assert.deepEqual(visibleCardIndexes(cards, { ...FULL_STYLE, try: false }), [0, 1, 3]);
+  assert.equal(normalizeStyle({ code: false }).try, false); // saved before Try it existed
+  assert.equal(normalizeStyle({ code: true }).try, true);
+  assert.equal(styleFromAnswers({ helps: 'doing' }).try, true);
+  assert.equal(styleFromAnswers({ amount: 'needed' }).try, false);
+  assert.equal(canSaveCard(TRY_CARD, 2, cards), false); // a task, not a fact to keep
+});

@@ -1,4 +1,5 @@
 // One small persisted store. Everything the learner earns lives here, saved to localStorage.
+import { TRY_XP } from '../engine/tryIt.js';
 import { useSyncExternalStore } from 'react';
 import { review, newItem } from '../engine/srs.js';
 import { recordStudy, emptyStreak } from '../engine/streak.js';
@@ -52,6 +53,7 @@ export function initialState() {
     examDate: '',
     examOutcome: '',      // '' | 'passed' (set after the exam date)
     parked: [],           // brain-dump notes: { id, text, at }
+    tried: {},            // Try it tasks done (engine/tryIt.js): { '<lesson>:<card>': time }
     notebook: [],         // things saved to remember (engine/notebook.js): { key, kind, ref, at, note, learned }
     settings: { ...DEFAULT_SETTINGS },
     // ---- game layer ----
@@ -122,6 +124,7 @@ export function sanitizeState(saved) {
     helpers: sameShape(s.helpers, base.helpers),
     exams: s.exams.filter((e) => kind(e) === 'object' && Number.isFinite(e.score)),
     parked: s.parked.filter((p) => kind(p) === 'object' && typeof p.text === 'string'),
+    tried: cleanMap(s.tried, 'number'),
     notebook: s.notebook.filter(isNotebookEntry),
     owned: s.owned.filter((x) => typeof x === 'string'),
     unlockedWorlds: s.unlockedWorlds.filter((x) => typeof x === 'string'),
@@ -431,6 +434,14 @@ export function unparkThought(id) {
 }
 
 /** Save a card or term to the notebook (`entry` from engine/notebook.js), or take it out again. */
+/** Mark a Try it task as done; the first time pays TRY_XP. Returns true when it was new. */
+export function markTried(key, now = Date.now()) {
+  if (getState().tried[key]) return false;
+  setState((s) => ({ ...s, tried: { ...s.tried, [key]: now } }));
+  earn(TRY_XP, now);
+  return true;
+}
+
 export function saveToNotebook(entry) {
   setState((s) => ({ ...s, notebook: saveEntry(s.notebook, entry, Date.now()) }));
 }

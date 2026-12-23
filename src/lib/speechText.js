@@ -23,6 +23,7 @@ export function speakable(text = '') {
 export const cardSpeech = (card) =>
   [card.title, card.body,
     ...(card.items ?? []).map((it) => (typeof it === 'string' ? it : it?.en)),
+    ...(card.type === 'try' ? [...(card.path ? [card.path.join(', then ')] : []), ...card.steps, card.code ? 'There is code to paste on this card.' : '', `You should see: ${card.see}`] : []),
     card.type === 'code' ? 'There is a code example on this card.' : '',
     card.type === 'table' ? 'There is a table of forms on this card.' : '']
     .filter(Boolean).join('. ');

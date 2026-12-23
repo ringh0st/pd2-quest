@@ -8,18 +8,23 @@ export const PARTS = [
   { id: 'story', icon: 'sparkles', label: 'Story and pictures', hint: 'The “Picture it” scene that ties the idea to a story.' },
   { id: 'explain', icon: 'chat', label: 'Explanations', hint: 'How it works, step by step, with lists and examples.' },
   { id: 'code', icon: 'code', label: 'Code to try', hint: 'Examples you can copy and run in your own org.' },
+  { id: 'try', icon: 'hand', label: 'Try it yourself', hint: 'One tiny task per lesson to do in your own practice org.' },
   { id: 'traps', icon: 'warn', label: 'Exam traps', hint: 'The mistakes the exam likes to test.' },
   { id: 'summary', icon: 'idea', label: 'Remember it', hint: 'One line to keep in your head.' },
 ];
 /** Parts that teach: at least one of them always stays on. */
 export const TEACHING = ['story', 'explain', 'code'];
 
-export const FULL_STYLE = { story: true, explain: true, code: true, traps: true, summary: true, quizFirst: false };
+export const FULL_STYLE = { story: true, explain: true, code: true, try: true, traps: true, summary: true, quizFirst: false };
 
 /** A saved style, made safe: unknown keys dropped, missing ones full, never without a teaching part. */
 export function normalizeStyle(saved) {
   const s = { ...FULL_STYLE };
-  if (saved && typeof saved === 'object') for (const k of Object.keys(FULL_STYLE)) if (typeof saved[k] === 'boolean') s[k] = saved[k];
+  if (saved && typeof saved === 'object') {
+    for (const k of Object.keys(FULL_STYLE)) if (typeof saved[k] === 'boolean') s[k] = saved[k];
+    // Styles saved before Try it cards existed: tasks follow the learner's "Code to try" choice
+    if (typeof saved.try !== 'boolean' && typeof saved.code === 'boolean') s.try = saved.code;
+  }
   if (!TEACHING.some((k) => s[k])) s.explain = true;
   return s;
 }
@@ -39,6 +44,7 @@ export function roleOf(card, index, cards) {
   if (index === coreAt) return 'core';
   const t = card.title ?? '';
   if (card.picture || t.startsWith('Think of it like')) return 'story';
+  if (card.type === 'try') return 'try';
   if (card.type === 'code') return 'code';
   if (card.type === 'trap') return 'traps';
   if (t === 'Remember it') return 'summary';
@@ -68,14 +74,14 @@ export const STYLE_QUIZ = [
     answers: [
       { id: 'story', icon: 'sparkles', text: 'A story or a picture', set: { story: true } },
       { id: 'clear', icon: 'chat', text: 'A clear, short explanation', set: { story: false, explain: true } },
-      { id: 'doing', icon: 'code', text: 'Trying it myself', set: { code: true } },
+      { id: 'doing', icon: 'code', text: 'Trying it myself', set: { code: true, try: true } },
     ],
   },
   {
     id: 'amount', ask: 'How much do you want to read?',
     answers: [
       { id: 'all', icon: 'book', text: 'Everything. I like the full picture', set: {} },
-      { id: 'needed', icon: 'target', text: 'Just what I need to pass', set: { explain: false, code: false, traps: true, summary: true } },
+      { id: 'needed', icon: 'target', text: 'Just what I need to pass', set: { explain: false, code: false, try: false, traps: true, summary: true } },
     ],
   },
   {

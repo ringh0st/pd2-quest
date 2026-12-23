@@ -7,6 +7,7 @@ import { XP } from '../engine/xp.js';
 import { CodeBlock } from '../components/CodeBlock.jsx';
 import { PracticeRunner } from '../components/PracticeRunner.jsx';
 import { Rich } from '../lib/rich.jsx';
+import { TryCard } from '../components/lesson/TryCard.jsx';
 import { termMatcher, firstMentions } from '../lib/terms.js';
 import { go } from '../hooks/useRoute.js';
 import { useReducedMotion } from '../hooks/useMotionPrefs.js';
@@ -37,6 +38,7 @@ import { cardEntry, termEntry, canSaveCard } from '../engine/notebook.js';
 
 const KIND_LABEL = {
   text: '', code: 'Code', list: '',
+  try: <span className="ic-label"><Icon name="hand" />Try it</span>,
   tip: <span className="ic-label"><Icon name="idea" />Memory hook</span>,
   trap: <span className="ic-label"><Icon name="warn" />Exam trap</span>,
   examples: <span className="ic-label"><Icon name="speaker" />Examples</span>,
@@ -58,7 +60,7 @@ function cardLabel(card) {
 const cardTextsOf = (card) => [card.type !== 'code' ? card.body : null, ...(card.items ?? []).map((it) => (typeof it === 'string' ? it : null)), card.type === 'code' ? card.body : null];
 
 /** What a lesson card shows. `glossary(owner)` marks key terms in each text; `tools` sits in the corner. */
-export function CardContent({ card, glossary = () => undefined, tools }) {
+export function CardContent({ card, glossary = () => undefined, tools, place }) {
   const last = cardTextsOf(card).length - 1;
   return (
     <>
@@ -71,6 +73,7 @@ export function CardContent({ card, glossary = () => undefined, tools }) {
       {card.type === 'code' && <><CodeBlock code={card.code} lang={card.lang} />{card.body && <p className="small"><Rich text={card.body} glossary={glossary(last)} /></p>}</>}
       {card.type === 'examples' && <ExampleList items={card.items} />}
       {card.type === 'table' && <FormTable head={card.head} rows={card.rows} />}
+      {card.type === 'try' && place && <TryCard card={card} lessonId={place.lesson} cardIndex={place.card} />}
     </>
   );
 }
@@ -85,7 +88,7 @@ export function Lesson({ id, startCard }) {
   const linkedCard = startCard !== undefined && !Number.isNaN(Number(startCard)) ? Number(startCard) : null;
   // Parts the style hides come back with one tap; a feedback link to a hidden card shows them all
   const [showAll, setShowAll] = useState(() => linkedCard !== null && lesson && !visibleCardIndexes(lesson.cards, style).includes(linkedCard));
-  const order = useMemo(() => (lesson ? (showAll ? lesson.cards.map((_, k) => k) : visibleCardIndexes(lesson.cards, style)) : []), [lesson, showAll, style.story, style.explain, style.code, style.traps, style.summary]); // eslint-disable-line react-hooks/exhaustive-deps
+  const order = useMemo(() => (lesson ? (showAll ? lesson.cards.map((_, k) => k) : visibleCardIndexes(lesson.cards, style)) : []), [lesson, showAll, style.story, style.explain, style.code, style.try, style.traps, style.summary]); // eslint-disable-line react-hooks/exhaustive-deps
   // Pick up where you left off: the card you were on, or the quick check mid-way.
   const [saved] = useState(() => (lesson ? loadRun(lesson.id) : null));
   // Questions first: the quick check runs before the cards, and its result gives the stars at the end
@@ -249,7 +252,7 @@ export function Lesson({ id, startCard }) {
           onDragEnd={(_, info) => { if (info.offset.x < -70) move(1); else if (info.offset.x > 70) move(-1); }}
           {...swipe}
         >
-          <CardContent card={card} glossary={glossary} tools={<>{canSaveCard(card, ci, lesson.cards) && <SaveButton entry={cardEntry(lesson.id, ci, card)} what="this card" />}<SpeakButton label="Read this card aloud" text={cardSpeech(card)} /><FeedbackButton kind="card" where={{ id: lesson.id, card: ci }} label="Report a problem with this card" /><AdminEditButton kind="card" id={lesson.id} card={ci} /></>} />
+          <CardContent card={card} glossary={glossary} place={{ lesson: lesson.id, card: ci }} tools={<>{canSaveCard(card, ci, lesson.cards) && <SaveButton entry={cardEntry(lesson.id, ci, card)} what="this card" />}<SpeakButton label="Read this card aloud" text={cardSpeech(card)} /><FeedbackButton kind="card" where={{ id: lesson.id, card: ci }} label="Report a problem with this card" /><AdminEditButton kind="card" id={lesson.id} card={ci} /></>} />
         </motion.article>
       </div>
       {/* Right under the card, so opening a word's meaning below never moves them */}

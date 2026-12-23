@@ -56,6 +56,34 @@
           "body": "**Inner classes do NOT inherit** the outer class's keyword, so give each one its own. And `with sharing` **does NOT check CRUD or FLS** (object and field permissions). It only filters rows. Triggers can't take a keyword: they always run `without sharing`."
         },
         {
+          "type": "try",
+          "title": "Find your org-wide defaults",
+          "mode": "setup",
+          "minutes": 2,
+          "path": [
+            "Setup",
+            "Quick Find",
+            "Sharing Settings"
+          ],
+          "steps": [
+            "Click the **gear** at the top right, then **Setup**.",
+            "Type **Sharing Settings** in Quick Find and open it.",
+            "Find the **Account** row under **Organization-Wide Defaults**."
+          ],
+          "see": "**Default Internal Access** is what everyone can see before any rule. Sharing keywords decide if your Apex respects it.",
+          "hint": "Quick Find is the search box at the top of the Setup menu on the left.",
+          "show": "A table of objects. Each row has Default Internal Access (Private, Public Read Only or Public Read/Write) and a Grant Access Using Hierarchies tick.",
+          "check": {
+            "q": "A class marked `without sharing` reads Accounts. Does the Private default stop it?",
+            "options": [
+              "Yes, it sees only shared rows",
+              "No, it sees every row"
+            ],
+            "answer": 1
+          },
+          "why": "`without sharing` ignores the record sharing you just looked at. `with sharing` follows it."
+        },
+        {
           "type": "tip",
           "title": "Remember it",
           "body": "**Sharing = Rows, Security = Columns.** Keywords pick the rows. `USER_MODE` and `stripInaccessible` guard the columns."
@@ -180,6 +208,31 @@
           "body": "Don't treat `USER_MODE` and `SECURITY_ENFORCED` as the same. `USER_MODE` also checks `WHERE` fields and enforces **sharing**. It can list **all** blocked fields with `QueryException.getInaccessibleFields()`."
         },
         {
+          "type": "try",
+          "title": "Ask Apex what you can do",
+          "mode": "code",
+          "minutes": 3,
+          "lang": "apex",
+          "code": "List<Account> rows = [SELECT Name FROM Account WITH USER_MODE LIMIT 3];\nSystem.debug(rows.size() + ' accounts in user mode');\nSystem.debug('Can edit Industry: '\n  + Schema.sObjectType.Account.fields.Industry.isUpdateable());",
+          "steps": [
+            "Open the **Developer Console**, then **Debug → Open Execute Anonymous Window**.",
+            "Paste the code, tick **Open Log**, then **Execute**.",
+            "In the log, tick **Debug Only**."
+          ],
+          "see": "How many accounts you can read, then `Can edit Industry: true`. As an admin you pass both checks.",
+          "hint": "No Developer Console? In VS Code with the Salesforce Extensions, select the code and run **SFDX: Execute Anonymous Apex with Currently Selected Text**.",
+          "show": "Two debug lines: a number of accounts (0 is fine in a new org) and Can edit Industry: true.",
+          "check": {
+            "q": "What does `WITH USER_MODE` do if you can’t see a field in the query?",
+            "options": [
+              "Skips the field quietly",
+              "Throws a QueryException"
+            ],
+            "answer": 1
+          },
+          "why": "User mode checks CRUD, FLS and sharing, and fails loudly. `stripInaccessible` is the quiet way: it removes the fields instead."
+        },
+        {
           "type": "tip",
           "title": "Remember it",
           "body": "`USER_MODE` and `SECURITY_ENFORCED` fail loud. `stripInaccessible` fails quiet. Pick by whether the user should see an error."
@@ -220,7 +273,7 @@
         },
         {
           "term": "SOQL",
-          "say": "How Apex asks the database a question, like \"give me all Accounts named Acme.\" A clause is one part of that question, like WHERE (which ones) or ORDER BY (in what order)."
+          "say": "Short for Salesforce Object Query Language. How Apex asks the database a question, like \"give me all Accounts named Acme.\" A clause is one part of that question, like WHERE (which ones) or ORDER BY (in what order)."
         },
         {
           "term": "WITH SECURITY_ENFORCED",
@@ -307,6 +360,32 @@
           "title": "Sharing automatically: a trigger",
           "body": "In a real org a trigger writes the shares: someone joins a project team, so share the project with them. Collect the shares in one list and insert once, so 200 new members are one insert. One catch: you can't edit a share to point at someone else. `ParentId`, `UserOrGroupId` and `RowCause` are **fixed**; delete it and insert a new one.",
           "code": "// Team_Member__c has two lookups: Project__c and User__c\ntrigger TeamMemberShare on Team_Member__c (after insert) {\n  List<Project__Share> shares = new List<Project__Share>();\n  for (Team_Member__c m : Trigger.new) {\n    shares.add(new Project__Share(\n      ParentId      = m.Project__c,\n      UserOrGroupId = m.User__c,\n      AccessLevel   = 'Edit',\n      RowCause      = Schema.Project__Share.RowCause.Team_Member__c));\n  }\n  // false: one bad row (say, the owner) doesn't stop the rest\n  Database.insert(shares, false);\n}"
+        },
+        {
+          "type": "try",
+          "title": "Peek at the share table",
+          "mode": "code",
+          "minutes": 3,
+          "lang": "apex",
+          "code": "for (AccountShare s : [\n    SELECT UserOrGroupId, AccountAccessLevel, RowCause\n    FROM AccountShare LIMIT 5]) {\n  System.debug(s.RowCause + ' → ' + s.AccountAccessLevel);\n}",
+          "steps": [
+            "Open the **Developer Console**, then **Debug → Open Execute Anonymous Window**.",
+            "Paste the code, tick **Open Log**, then **Execute**.",
+            "In the log, tick **Debug Only**."
+          ],
+          "see": "Lines like `Owner → All`. Every record has a share row for its owner. Apex shares add more rows here.",
+          "hint": "No lines at all? Your org may have no accounts yet. Create one on the Accounts tab and run it again.",
+          "show": "Up to five debug lines such as Owner → All. Owner is the RowCause, All is the access the owner gets.",
+          "check": {
+            "q": "What was the `RowCause` on the owner’s row?",
+            "options": [
+              "Manual",
+              "Owner",
+              "Rule"
+            ],
+            "answer": 1
+          },
+          "why": "Every row says why it exists. On a custom object, shares you add with Apex can carry your own **Apex sharing reason**, which survives recalculation."
         },
         {
           "type": "tip",
@@ -431,6 +510,35 @@
           "body": "A French guest orders soup that just ran out. Her screen says \"Rupture de stock\", not \"Out of stock\". That message is a custom label: written once, translated per language in the **Translation Workbench**. Apex reads `System.Label.Out_Of_Stock`; an LWC imports `@salesforce/label/c.Out_Of_Stock`. Labels are for words people read, never for settings your logic depends on."
         },
         {
+          "type": "try",
+          "title": "Meet the three in Setup",
+          "mode": "setup",
+          "minutes": 3,
+          "path": [
+            "Setup",
+            "Quick Find",
+            "Custom Settings"
+          ],
+          "steps": [
+            "Open **Setup** and type **Custom Settings** in Quick Find.",
+            "Click **New** and look at **Setting Type** (then Cancel).",
+            "Now open **Custom Metadata Types**, then **Custom Labels**."
+          ],
+          "see": "Custom settings come as **List** or **Hierarchy**. Custom metadata types have **Manage Records**: their records are metadata and can be deployed.",
+          "hint": "You don’t need to save anything; Cancel is enough. Only Hierarchy offered? New orgs hide List settings until you turn them on in Schema Settings.",
+          "show": "The New Custom Setting page offers Setting Type: List or Hierarchy. Custom Metadata Types list each type with a Manage Records link. Custom Labels show a name, value and language.",
+          "check": {
+            "q": "Which one can hold different values per profile or user?",
+            "options": [
+              "Custom metadata type",
+              "Hierarchy custom setting",
+              "Custom label"
+            ],
+            "answer": 1
+          },
+          "why": "A Hierarchy custom setting picks the value for the user first, then their profile, then the org default."
+        },
+        {
           "type": "tip",
           "title": "Remember it",
           "body": "If you remember one thing: **metadata moves, settings stay, labels speak.** Metadata records deploy and tests see them, but DML can't save them. Custom setting data stays in its org, so tests must insert it. Labels talk to each user in their own language. A value that differs per profile or user? A Hierarchy custom setting."
@@ -475,7 +583,7 @@
         },
         {
           "term": "DML",
-          "say": "The Apex statements that save changes to records: insert, update and delete. Like writing in the database with a pen."
+          "say": "Short for Data Manipulation Language. The Apex statements that save changes to records: insert, update and delete. Like writing in the database with a pen."
         },
         {
           "term": "enqueueDeployment",
@@ -564,6 +672,31 @@
           "body": "SOQL date functions like `CALENDAR_MONTH` and `DAY_ONLY` use **UTC**. Wrap the field in `convertTimezone()` to group by local time. And `convertCurrency()` is **not allowed** in `WHERE` or `ORDER BY`. Filter with a literal like `USD100000` instead."
         },
         {
+          "type": "try",
+          "title": "See GMT inside a Datetime",
+          "mode": "code",
+          "minutes": 2,
+          "lang": "apex",
+          "code": "Datetime now = Datetime.now();\nSystem.debug('Stored: ' + now);\nSystem.debug('For you: ' + now.format());\nSystem.debug(UserInfo.getTimeZone().getID() + ', ' + UserInfo.getLocale());",
+          "steps": [
+            "Open the **Developer Console**, then **Debug → Open Execute Anonymous Window**.",
+            "Paste the code, tick **Open Log**, then **Execute**.",
+            "In the log, tick **Debug Only**."
+          ],
+          "see": "`Stored` is in **GMT**. `For you` is the same moment in your own time zone and locale format.",
+          "hint": "Want to see it change? In your personal settings, change your time zone and run it again.",
+          "show": "Stored: a GMT time like 2026-12-23 12:00:00. For you: the same moment in your format, e.g. 23/12/2026, 14:00. Then your time zone ID and locale.",
+          "check": {
+            "q": "Which line shows the time the way your user sees it?",
+            "options": [
+              "Stored",
+              "For you"
+            ],
+            "answer": 1
+          },
+          "why": "A `Datetime` is always kept in GMT. `format()` turns it into the user’s time zone and locale."
+        },
+        {
           "type": "tip",
           "title": "Remember it",
           "body": "Save on the master clock. Show on the local one. Format for people, never for storage or parsing."
@@ -588,7 +721,7 @@
           "match": [
             "UTC"
           ],
-          "say": "One master clock for the whole world. Salesforce stores every date-and-time on it. UTC is practically the same clock."
+          "say": "Greenwich Mean Time: one master clock for the whole world. Salesforce stores every date-and-time on it. UTC (Coordinated Universal Time) is practically the same clock."
         },
         {
           "term": "Datetime",
@@ -689,6 +822,32 @@
         {
           "type": "trap",
           "body": "Stripping spaces or adding a `LIMIT` does nothing against injection. `String.escapeSingleQuotes()` is only a fallback. **Bind variables** are the real fix. But binds only carry values: if input picks a field or object name, check it against the describe field map (an allow-list)."
+        },
+        {
+          "type": "try",
+          "title": "Describe an object, no SOQL",
+          "mode": "code",
+          "minutes": 2,
+          "lang": "apex",
+          "code": "Schema.DescribeSObjectResult d = Account.SObjectType.getDescribe();\nSystem.debug(d.getLabel() + ' has '\n  + d.fields.getMap().size() + ' fields');\nSystem.debug('Id prefix: ' + d.getKeyPrefix());",
+          "steps": [
+            "Open the **Developer Console**, then **Debug → Open Execute Anonymous Window**.",
+            "Paste the code, tick **Open Log**, then **Execute**.",
+            "In the log, tick **Debug Only**."
+          ],
+          "see": "How many fields Account has in your org, and its **key prefix**, the first three characters of every Account Id.",
+          "hint": "Try `Contact.SObjectType` instead of `Account.SObjectType` and compare.",
+          "show": "Account has … fields (the number depends on your org), then Id prefix: 001.",
+          "check": {
+            "q": "What key prefix did Account show?",
+            "options": [
+              "001",
+              "003",
+              "a0X"
+            ],
+            "answer": 0
+          },
+          "why": "Describe calls read the schema itself, so they cost no SOQL queries. Contact’s prefix is 003."
         },
         {
           "type": "tip",
@@ -822,6 +981,31 @@
           "body": "Several triggers on one object run in **no guaranteed order**, and Apex has no trigger-order setting. The fix is one trigger per object plus a handler. A static flag only stops recursion."
         },
         {
+          "type": "try",
+          "title": "Override a method yourself",
+          "mode": "code",
+          "minutes": 3,
+          "lang": "apex",
+          "code": "virtual class Greeter {\n  public virtual String hi() { return 'Hello'; }\n}\nclass LoudGreeter extends Greeter {\n  public override String hi() { return 'HELLO!'; }\n}\nGreeter g = new LoudGreeter();\nSystem.debug(g.hi());",
+          "steps": [
+            "Open the **Developer Console**, then **Debug → Open Execute Anonymous Window**.",
+            "Paste the code, tick **Open Log**, then **Execute**.",
+            "Then delete `virtual` from the first line and run it again."
+          ],
+          "see": "First `HELLO!`: the variable is a `Greeter`, but the object decides. Without `virtual`, it won’t compile.",
+          "hint": "The error without `virtual` says the class can’t be extended. Classes in Apex are closed unless you open them.",
+          "show": "The first run prints HELLO!. The second fails to compile because a class without virtual or abstract can’t be extended.",
+          "check": {
+            "q": "Why did it print HELLO! when `g` is a `Greeter`?",
+            "options": [
+              "The object’s own class picks the method",
+              "Apex always runs the last class written"
+            ],
+            "answer": 0
+          },
+          "why": "That’s polymorphism: the method of the real object runs. `virtual` lets a class or method be overridden; `override` does it."
+        },
+        {
           "type": "tip",
           "title": "Remember it",
           "body": "**Virtual = Very flexible, Abstract = Almost done.** An `abstract` class needs a child to finish it. Only a contract for unrelated classes? Interface. Shared code too? Abstract or virtual."
@@ -931,6 +1115,32 @@
         {
           "type": "trap",
           "body": "`System.LimitException` **can't be caught.** A `try/catch` won't rescue a limit error. Check `Limits.getQueries()` and similar methods before you reach the limit, and bulkify your code."
+        },
+        {
+          "type": "try",
+          "title": "Undo an insert with a savepoint",
+          "mode": "code",
+          "minutes": 3,
+          "changes": true,
+          "lang": "apex",
+          "code": "Savepoint sp = Database.setSavepoint();\ninsert new Account(Name = 'Savepoint test');\nSystem.debug('After insert: ' + [SELECT COUNT() FROM Account WHERE Name = 'Savepoint test']);\nDatabase.rollback(sp);\nSystem.debug('After rollback: ' + [SELECT COUNT() FROM Account WHERE Name = 'Savepoint test']);",
+          "steps": [
+            "Open the **Developer Console**, then **Debug → Open Execute Anonymous Window**.",
+            "Paste the code, tick **Open Log**, then **Execute**.",
+            "In the log, tick **Debug Only**."
+          ],
+          "see": "`After insert: 1`, then `After rollback: 0`. The rollback undid the insert, so nothing is left behind.",
+          "hint": "A bigger first number? An account with that name already existed. The second number drops back to it.",
+          "show": "After insert: 1, then After rollback: 0. The account was created and then undone in the same transaction.",
+          "check": {
+            "q": "Does the rollback give back the DML statement it used?",
+            "options": [
+              "Yes, limits are reset",
+              "No, it still counts"
+            ],
+            "answer": 1
+          },
+          "why": "Rolling back undoes the data, not the governor limits: the insert still counts toward your DML limit."
         },
         {
           "type": "tip",
@@ -1064,6 +1274,34 @@
             "One cached item can be at most **100 KB**. Cache a few bigger items, not many tiny ones",
             "Call `get()` and check for `null`. Calling `contains()` first wastes a trip"
           ]
+        },
+        {
+          "type": "try",
+          "title": "Find your cache partitions",
+          "mode": "setup",
+          "minutes": 2,
+          "path": [
+            "Setup",
+            "Quick Find",
+            "Platform Cache"
+          ],
+          "steps": [
+            "Open **Setup** and type **Platform Cache** in Quick Find.",
+            "Look at the capacity at the top, then open a partition if there is one."
+          ],
+          "see": "Each **partition** splits its space into **Org cache** and **Session cache**, and one partition can be the **default**.",
+          "hint": "A free org may show little or no capacity. That’s fine: the page still shows how partitions are set up.",
+          "show": "A summary of cache capacity, and a list of partitions. Opening one shows separate Org Cache and Session Cache allocations and a Default Partition tick.",
+          "check": {
+            "q": "Which two kinds of cache share a partition?",
+            "options": [
+              "Org and Session",
+              "Org and Page",
+              "Session and Browser"
+            ],
+            "answer": 0
+          },
+          "why": "Org cache is shared by everyone in the org; session cache belongs to one user’s session."
         },
         {
           "type": "tip",

@@ -9,7 +9,7 @@ const SNAP_CHARS = 600;
 
 /** Facts can be saved; the story parts can't (picture cards, and the "In plain words" card that opens with the story). */
 export function canSaveCard(card, index, cards) {
-  return card.title !== 'In plain words' && roleOf(card, index, cards) !== 'story';
+  return card.title !== 'In plain words' && !['story', 'try'].includes(roleOf(card, index, cards));
 }
 
 const clip = (t) => (typeof t === 'string' ? t.slice(0, SNAP_CHARS) : '');
