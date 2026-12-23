@@ -629,14 +629,19 @@
       "objective": "Read hierarchy custom settings with the right method, give tests their own configuration, and reach settings and metadata from formulas.",
       "cards": [
         {
-          "type": "text",
+          "type": "list",
           "title": "In plain words",
-          "body": "Maya's staff discount lives in a **hierarchy custom setting**. It can hold one record for the org, one per profile and one per user. `SetupOwnerId` says whose each record is: the org's, a profile's or a user's Id. One record per owner, so there is only **one** org-level record. The read methods differ in how much of the hierarchy they look at."
+          "body": "A **hierarchy custom setting** is one setting that can have a different value for different people. To find the value for someone, Salesforce asks in this order:",
+          "items": [
+            "**User**: is there a value just for this person?",
+            "**Profile**: if not, is there one for their profile?",
+            "**Org**: if not, use the company-wide default."
+          ]
         },
         {
           "type": "tip",
-          "title": "Think of it like…",
-          "body": "The branch's specials board has the house prices. Managers pin a note over it, and Sam pins his own over that. Reading for Sam, you take each line from the top note that has it written. A blank line on Sam's note? You see the line underneath. That's `getInstance()`. Reading just one note, blanks and all, is `getValues()`."
+          "title": "Think of it like… one discount, three answers",
+          "body": "Maya's staff discount: the org default is 10%, the Sales Manager profile has 20%, and Sam has his own 25%. Sam gets 25%, other Sales Managers 20%, everyone else 10%. A blank field just falls through to the next level up. Reading like that, fallback included, is `getInstance()`. Reading one level only, blanks and all, is `getValues()`."
         },
         {
           "type": "code",
@@ -648,7 +653,7 @@
         {
           "type": "text",
           "title": "No record at your level",
-          "body": "Dana has no user-level record, yet `getInstance()` still returns a record: a **new** object with `Id` = `null`, the merged fields from above and `SetupOwnerId` = Dana's Id. That's handy: set a field on it and `upsert` it to give Dana her own record. And if nothing is set anywhere, you get empty fields, not `null`."
+          "body": "Each record's `SetupOwnerId` says whose it is: the org's, a profile's or a user's Id, and each owner gets one record. Dana has none of her own, yet `getInstance()` still returns a **new** record: `Id` = `null`, the merged fields from above, `SetupOwnerId` = Dana's Id. Set a field and `upsert` it to give her one."
         },
         {
           "type": "code",
@@ -692,7 +697,7 @@
       "terms": [
         {
           "term": "hierarchy custom setting",
-          "say": "A custom setting that can hold one record for the org, one per profile and one per user. Reading it for a user picks the most specific value."
+          "say": "A custom setting that can hold a different value per user, per profile and for the whole org. Salesforce uses the user's value first, then the profile's, then the org default."
         },
         {
           "term": "SetupOwnerId",
@@ -888,7 +893,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Lisbon sells in euros, Tokyo in yen, and Maya's books are in dollars, her **corporate currency**. With multi-currency on, every record keeps its own `CurrencyIsoCode`, and a new record takes its creator's currency unless you set one. One rate per currency lives in `CurrencyType`. SOQL can show amounts in each user's currency, but filters, sorting and totals follow their own rules."
+          "body": "Maya sells in euros in Lisbon, yen in Tokyo and dollars at home. With **multi-currency** on, each record stays in its own money, and Salesforce converts it to her main money, her **corporate currency**, whenever she needs one total. For that it keeps one exchange rate per currency in `CurrencyType`. A new record takes its creator's currency unless you set another."
         },
         {
           "type": "tip",

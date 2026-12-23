@@ -4,7 +4,18 @@ The owner studies for Salesforce Platform Developer II with this app and feels t
 a card states a fact but doesn't explain it well enough to understand and remember. Your job: make every lesson in your
 section **simple, clear and complete**, while keeping the app's ADHD-friendly, bite-size style.
 
-## What to do, lesson by lesson
+## The "In plain words" card (owner's rule)
+
+When a lesson meets a new idea, its "In plain words" card must explain that idea **very well and very simply**, so a
+learner who has never heard of it understands it from that card alone. Not longer, just clearer:
+
+- Say **what it is** in everyday words first, then **how it decides or works**, then **one small example** with real
+  values ("the org default is 10%, Sam has his own 25%: Sam gets 25%").
+- Don't open with field names, method names or edge cases (`SetupOwnerId`, "one record per owner"). They go on the
+  cards after the idea is clear.
+- Don't list tools by name without saying what each one does.
+- Test: could a learner explain it to a friend after this one card? If not, rewrite it.
+
 
 1. Read the whole lesson (all cards, terms, and its check questions) as a learner would.
 2. For each idea, make sure the cards together answer: **what it is** (plain words), **why it matters / what problem it
