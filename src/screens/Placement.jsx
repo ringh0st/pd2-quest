@@ -16,6 +16,7 @@ import { Icon } from '../components/icons/Icon.jsx';
 import { HeroArt } from '../components/art/HeroArt.jsx';
 import { WorldEmblem } from '../components/art/WorldEmblem.jsx';
 import { haptic } from '../audio/haptics.js';
+import { saveRun, loadRun, clearRun, questionsFor } from '../state/runSession.js';
 import { useStudyScreen } from '../hooks/useStudyScreen.js';
 
 export function Placement({ a, b }) {
@@ -25,6 +26,9 @@ export function Placement({ a, b }) {
   const section = lessonMode ? (lesson ? sectionById[lesson.section] : null) : sectionById[a];
   const stars = useStore((s) => s.stars);
   const unlocked = useStore((s) => s.unlockedWorlds);
+  // A placement or test-out is saved after every answer: leaving keeps it, and Start picks up at the same question
+  const runKey = lessonMode ? `testout-${b}` : `placement-${a}`;
+  const [saved, setSaved] = useState(() => loadRun(runKey));
   const [phase, setPhase] = useState('intro'); // intro | run | done
   const [outcome, setOutcome] = useState(null);
   const reduced = useReducedMotion();
@@ -32,8 +36,9 @@ export function Placement({ a, b }) {
 
   const questions = useMemo(() => {
     if (!section) return [];
+    if (saved?.runner) return questionsFor(saved.runner);
     return lessonMode ? (lesson ? testOutQuestions(section, lesson) : []) : placementQuestions(section, `placement-${Date.now()}`);
-  }, [section, lesson, lessonMode]);
+  }, [section, lesson, lessonMode, saved]);
 
   if (!section || (lessonMode && !lesson) || !questions.length) {
     return <main className="screen" id="main"><h1>Not found</h1><button className="btn" onClick={() => go('/map')}>Back to the map</button></main>;
@@ -42,7 +47,13 @@ export function Placement({ a, b }) {
   const back = lessonMode ? `/lesson/${lesson.id}` : `/world/${section.id}`;
   const wasLocked = !isWorldOpen(section.id, stars, unlocked);
 
+  const progress = (runner) => {
+    saveRun(runKey, { runner });
+    // World check: every lesson proven so far is marked known right away, so leaving early still counts
+    if (!lessonMode) testOut(questions.filter((q) => runner.stats?.firstAnswers?.[q.id] === true).map((q) => q.lesson));
+  };
   const finish = (r) => {
+    clearRun(runKey);
     if (lessonMode) {
       const passed = testOutPassed(r.firstAnswers);
       if (passed) testOut([lesson.id]);
@@ -60,7 +71,7 @@ export function Placement({ a, b }) {
     return (
       <main className="screen focus" id="main">
         <h1 className="sr-only">{lessonMode ? `Test out: ${lesson.title}` : `Placement check: ${theme.name}`}</h1>
-        <PracticeRunner questions={questions} requeue={false} onExit={(to) => go(to ?? back)} onDone={finish} />
+        <PracticeRunner questions={questions} requeue={false} initial={saved?.runner ?? null} onProgress={progress} onExit={(to) => go(to ?? back)} onDone={finish} />
       </main>
     );
   }
@@ -118,7 +129,15 @@ export function Placement({ a, b }) {
           </p>
         )}
         <p className="small muted">No hearts, no timer. Don’t guess: a miss just keeps that lesson on your path, which is exactly where it should be.</p>
-        <button className="btn primary block big" autoFocus onClick={() => { sfx.tap(); setPhase('run'); }}>Start <Icon name="play" fill /></button>
+        {saved?.runner ? (
+          <>
+            <button className="btn primary block big" autoFocus onClick={() => { sfx.tap(); setPhase('run'); }}>Resume · question {saved.runner.idx + 1} of {questions.length} <Icon name="play" fill /></button>
+            <button className="btn ghost small" onClick={() => { sfx.tap(); clearRun(runKey); setSaved(null); }}>Start over</button>
+          </>
+        ) : (
+          <button className="btn primary block big" autoFocus onClick={() => { sfx.tap(); setPhase('run'); }}>Start <Icon name="play" fill /></button>
+        )}
+        <p className="small muted">Leave any time: your answers are kept{lessonMode ? '' : ', and every lesson you get right is marked known straight away'}.</p>
       </div>
     </main>
   );
