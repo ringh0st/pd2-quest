@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import { sectionById, lessonById, themeOf } from '../data/index.js';
 import { isWorldOpen } from '../game/worlds.js';
 import { placementQuestions, placementResult, testOutQuestions, testOutPassed, PLACEMENT_UNLOCK, TEST_OUT_SIZE } from '../game/placement.js';
-import { useStore, testOut } from '../state/store.js';
+import { useStore, testOut, getState } from '../state/store.js';
 import { PracticeRunner } from '../components/PracticeRunner.jsx';
 import { Zap } from '../components/game/Zap.jsx';
 import { go } from '../hooks/useRoute.js';
@@ -37,7 +37,8 @@ export function Placement({ a, b }) {
   const questions = useMemo(() => {
     if (!section) return [];
     if (saved?.runner) return questionsFor(saved.runner);
-    return lessonMode ? (lesson ? testOutQuestions(section, lesson) : []) : placementQuestions(section, `placement-${Date.now()}`);
+    const items = getState().items;
+    return lessonMode ? (lesson ? testOutQuestions(section, lesson, Math.random, items) : []) : placementQuestions(section, `placement-${Date.now()}`, items);
   }, [section, lesson, lessonMode, saved]);
 
   if (!section || (lessonMode && !lesson) || !questions.length) {

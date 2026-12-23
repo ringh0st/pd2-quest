@@ -17,6 +17,7 @@ import { Stars } from '../components/game/Stars.jsx';
 import { go } from '../hooks/useRoute.js';
 import { useReducedMotion } from '../hooks/useMotionPrefs.js';
 import { sfx } from '../audio/sfx.js';
+import { freshFirst } from '../engine/freshness.js';
 import { haptic } from '../audio/haptics.js';
 import { Icon } from '../components/icons/Icon.jsx';
 import { BossArt } from '../components/art/BossArt.jsx';
@@ -40,17 +41,19 @@ function pickQuestions(level) {
   const sec = sectionById[level.world];
   const practice = sec.questions.filter((q) => !q.mockOnly); // mock-only questions stay fresh for mocks
   const pool = level.kind === 'hard' ? practice.filter((q) => level.covers.includes(q.lesson)) : practice;
+  const items = getState().items;
+  const fresh = (list) => freshFirst(shuffle(list), items); // not answered in the last hours first
   // Version-specific items (e.g. "API version 67.0") never open a fight.
   const late = (q) => /API version \d/.test(q.q);
   const ramp = (list) => list.sort((a, b) => (a.difficulty ?? 2) - (b.difficulty ?? 2) || late(a) - late(b));
   if (level.kind === 'hard') {
-    const tough = shuffle(pool.filter((q) => q.difficulty >= 2));
-    const easy = shuffle(pool.filter((q) => q.difficulty < 2));
+    const tough = fresh(pool.filter((q) => q.difficulty >= 2));
+    const easy = fresh(pool.filter((q) => q.difficulty < 2));
     return ramp([...tough, ...easy].slice(0, HARD_SIZE));
   }
   // Boss: a warm-up or two, then it gets harder (16 drawn, 8 hits needed).
-  const tough = shuffle(pool.filter((q) => q.difficulty >= 2)).slice(0, 13);
-  const warm = shuffle(pool.filter((q) => q.difficulty < 2)).slice(0, 3);
+  const tough = fresh(pool.filter((q) => q.difficulty >= 2)).slice(0, 13);
+  const warm = fresh(pool.filter((q) => q.difficulty < 2)).slice(0, 3);
   return [...ramp(warm), ...ramp(tough)];
 }
 

@@ -135,7 +135,14 @@ test('placement: one question per lesson, results and test-out rule', async () =
   assert.deepEqual(r.proven, ['z-1', 'z-2']);
   assert.equal(r.unlocks, false); // 2/3 < 70%
   assert.equal(placementResult(qs, Object.fromEntries(qs.map((q) => [q.id, true]))).unlocks, true);
-  assert.equal(testOutQuestions(sec, sec.lessons[0])[0].id, 'a1'); // check question first
+  const to = testOutQuestions(sec, sec.lessons[0]).map((q) => q.id);
+  assert.equal(to.at(-1), 'a1'); // the lesson's own check question only tops it up
+  assert.ok(['a2', 'a3'].includes(to[0]));
+  // answered a moment ago: placement takes another question for that lesson
+  const items = { a2: { last: Date.now() - 60e3 } };
+  assert.equal(placementQuestions(sec, 'seed', items)[0].id, 'a3');
+  const { freshFirst } = await import('../src/engine/freshness.js');
+  assert.deepEqual(freshFirst([{ id: 'a2' }, { id: 'a3' }], items).map((q) => q.id), ['a3', 'a2']);
   assert.equal(testOutPassed({ a: true, b: true, c: false, d: true }), true);
   assert.equal(testOutPassed({ a: true, b: false, c: false, d: true }), false);
   assert.equal(testOutPassed({ a: true, b: true }), false); // too few
