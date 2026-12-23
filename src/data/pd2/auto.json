@@ -36,7 +36,7 @@
             "After triggers",
             "Assignment, auto-response, workflow and escalation rules",
             "After-save record-triggered flows",
-            "Roll-up summaries + parent record updates",
+            "Roll-up summaries: the parent goes through its own save, so its triggers fire",
             "Commit, then post-commit work (emails, async jobs)"
           ]
         },
@@ -59,7 +59,7 @@
         {
           "type": "text",
           "title": "Workflow re-fire",
-          "body": "A **workflow field update** saves the record a second time. Before update and after update triggers run **one more time**, and system validation runs again. Custom validation rules, duplicate rules and flows do not. So code that creates records in an after update trigger can create them twice. Fix: act only when a field really changed (compare with `Trigger.oldMap`)."
+          "body": "A **workflow field update** saves the record a second time. Before and after update triggers run **one more time**, and system validation runs again; custom validation rules, duplicate rules and flows don't. On that re-run, `Trigger.old` still holds the values from **before the user's save**. So code can act twice. Fix: act only when a field really changed (compare with `Trigger.oldMap`)."
         },
         {
           "type": "trap",
@@ -70,12 +70,12 @@
           "title": "Safer recursion guard",
           "lang": "apex",
           "code": "public class AccountTriggerGuard {\n    public static Set<Id> processed = new Set<Id>();\n}\n// in handler (after update)\nfor (Account a : newList) {\n    if (AccountTriggerGuard.processed.add(a.Id)) {\n        // first time this record is seen\n    }\n}",
-          "body": "`Set.add()` returns false when the Id is already there. So each record is handled once per transaction, and records in later chunks still get through. Even better: also check `Trigger.oldMap` so you only act when the field you care about really changed."
+          "body": "`Set.add()` returns false when the Id is already there. So each record is handled once per transaction, and records in later chunks still get through. It needs real Ids: in **before insert** every Id is still null. Even better: also check `Trigger.oldMap` so you only act when the field you care about really changed."
         },
         {
           "type": "tip",
           "title": "Remember it",
-          "body": "**Flow, Trigger, Validate, Save.** Before-save flows first, before triggers next, then validation rules check the result. Guard recursion per record with a Set, never with one Boolean."
+          "body": "**Flow, Trigger, Validate, Save.** Before-save flows first, before triggers next, then validation rules check the result. Guard recursion per record with a Set (not in before insert), never with one Boolean."
         }
       ],
       "terms": [
@@ -185,7 +185,7 @@
         },
         {
           "type": "trap",
-          "body": "With plain DML (`insert`, `update`) or `allOrNone = true`, one `addError` fails the whole statement, and nothing saves. With `Database.insert(list, false)`, only the flagged records fail and the rest save. The catch: Salesforce rolls back the first try and runs the triggers again on the good records, so a static guard can skip them."
+          "body": "With plain DML or `allOrNone = true`, one `addError` fails the whole statement, and nothing saves. With `Database.update(list, false)`, only the flagged records fail. Behind the scenes Salesforce rolls back the first try and runs the triggers again on the good records. A static guard then skips them: the good records save, but the trigger's own work (audit rows, tasks) is lost."
         },
         {
           "type": "tip",
@@ -248,6 +248,113 @@
       ]
     },
     {
+      "id": "auto-13",
+      "title": "Trigger Edge Cases",
+      "minutes": 4,
+      "objective": "Predict what triggers see in merges, re-saves and bulk loads, order record-triggered flows, and read every failed row from a DmlException.",
+      "terms": [
+        {
+          "term": "merge",
+          "say": "Combining duplicate records into one winner. The losing records are deleted and the winner is updated."
+        },
+        {
+          "term": "MasterRecordId",
+          "say": "A field on each losing record of a merge. In after delete triggers it holds the winning record's Id."
+        },
+        {
+          "term": "recursive save",
+          "say": "When code saves the same records again during their own save. Triggers fire again, but several steps are skipped."
+        },
+        {
+          "term": "roll-up summary",
+          "say": "A parent field that totals its child records, like the sum of line amounts. When it changes, the parent is saved."
+        },
+        {
+          "term": "Trigger Order",
+          "say": "A number from 1 to 2,000 on a record-triggered flow. Flows on the same object and timing run from the lowest number up."
+        },
+        {
+          "term": "DmlException",
+          "say": "The error thrown when plain DML fails. It keeps a list of every failed row, with its position and message."
+        },
+        {
+          "term": "getDmlIndex",
+          "match": [
+            "getDmlIndex(i)"
+          ],
+          "say": "A DmlException method. getDmlIndex(i) gives the position, in your list, of the i-th failed row."
+        },
+        {
+          "term": "Duplicate id in list",
+          "say": "The error when one DML list holds the same record Id twice. A Map keyed by Id prevents it."
+        }
+      ],
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Most trigger bugs hide in unusual saves, not normal ones. A **merge**, a workflow re-save, a roll-up or a bulk load can run your trigger in ways you didn't plan. Here are the cases the exam loves. What fires? What does `Trigger.old` hold? Which flow goes first? How do you read every failed row?"
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a busy kitchen",
+          "body": "On a normal night a kitchen gets one order and sends one plate. Edge cases are the odd nights: two tables join into one, a dish comes back to be fixed, a party of 300 orders at once. The cooks follow the same rules, but the results surprise anyone who only practised a normal night."
+        },
+        {
+          "type": "list",
+          "title": "Merges",
+          "items": [
+            "A **merge** has no trigger event of its own",
+            "The losing records fire **delete** triggers; the winner fires **update** triggers",
+            "In **after delete**, each loser's `MasterRecordId` in `Trigger.old` holds the winner's Id (it isn't set in before delete)",
+            "Child records moved to the winner (Cases, Opportunities) fire **no** triggers"
+          ]
+        },
+        {
+          "type": "list",
+          "title": "When a record is saved again",
+          "items": [
+            "**Workflow field update:** before and after update triggers run once more; `Trigger.old` holds the values from before the user's save",
+            "**Recursive save** (your trigger updates the same records): triggers fire again; assignment, auto-response, workflow and escalation rules, flows and roll-ups are skipped",
+            "**Roll-up summary:** when children change the total, the parent goes through its own save, so its triggers fire"
+          ]
+        },
+        {
+          "type": "text",
+          "title": "Order your flows",
+          "body": "Two record-triggered flows on the same object and timing, like two after-save flows on Opportunity, can run in any order unless you set one. Give each a **Trigger Order** value from 1 to 2,000: lower numbers run first. Before-save flows still run before before triggers, and after-save flows after after triggers."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "Read every failed row",
+          "code": "try {\n    insert rows;            // plain DML: all or nothing\n} catch (DmlException e) {\n    for (Integer i = 0; i < e.getNumDml(); i++) {\n        Integer pos = e.getDmlIndex(i);   // place in rows\n        String msg  = e.getDmlMessage(i); // its error text\n        System.debug(pos + ': ' + msg);\n    }\n}",
+          "body": "A **DmlException** keeps every failed row, not just the first. `getNumDml()` counts them. For each one, getDmlIndex gives its place in your list and `getDmlMessage(i)` its error. Plain DML still saved nothing, so use `Database.insert(rows, false)` when the good rows must save."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "One record, one entry",
+          "code": "Map<Id, Account> parents = new Map<Id, Account>();\nfor (Contact c : Trigger.new) {\n    if (c.AccountId != null) {\n        parents.put(c.AccountId, new Account(\n            Id = c.AccountId, Last_Touch__c = Date.today()));\n    }\n}\nupdate parents.values();",
+          "body": "One DML list can't hold the same record Id twice: it fails with **Duplicate id in list**. It happens when two children point to one parent and you add the parent once per child. Collect parents in a `Map<Id, Account>` keyed by Id, so each one appears once, then save `values()`."
+        },
+        {
+          "type": "trap",
+          "body": "A `Set<Id>` recursion guard breaks in **before insert**: new records have no Id yet. The first `add(null)` returns true and every later one returns false, so only the first record is handled. No error appears. Guard by Id only from after insert on, or use another key, like an external Id."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**Merge = delete + update.** Workflow re-run: `Trigger.old` is from before the user. Lower Trigger Order runs first. Parents go in a Map, failures come from getDmlIndex, and before insert has no Ids."
+        }
+      ],
+      "check": [
+        "auto-x66",
+        "auto-q55",
+        "auto-x72"
+      ]
+    },
+    {
       "id": "auto-3",
       "title": "Future vs Queueable",
       "minutes": 4,
@@ -256,7 +363,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Pip delivers later, not mid-bake. Some work is too slow, or not allowed, during a save. A callout from a trigger is one example. **Asynchronous Apex** (code that runs a bit later, in its own transaction) moves that work out. The user doesn't wait, and the job gets its own, often higher, limits. `@future` and Queueable are the two simplest ways."
+          "body": "Pip delivers some orders later, after the baking. Some work is too slow, or not allowed, during a save. A callout from a trigger is one example. **Asynchronous Apex** (code that runs a bit later, in its own transaction) moves that work out. The user doesn't wait, and the job gets its own, often higher, limits. `@future` and Queueable are the two simplest ways."
         },
         {
           "type": "tip",
@@ -413,8 +520,8 @@
             "**One** finalizer per Queueable",
             "Runs in its **own transaction** with fresh limits (mostly the synchronous ones, like 100 SOQL queries)",
             "Its DML commits even when the Queueable's DML rolled back",
-            "Can enqueue **one** async job and make callouts",
-            "A failing Queueable can be re-enqueued **5** consecutive times, then it stops"
+            "Each run can enqueue **one** async job and make callouts",
+            "Across runs: a finalizer can re-enqueue a failing Queueable **5** times in a row, then it stops"
           ]
         },
         {
@@ -526,7 +633,8 @@
             "`QueryLocator`: up to **50 million** records",
             "`QueryLocator` scope: max **2,000** (default 200); a bigger number is cut to 2,000",
             "`Iterable`: the normal SOQL row limit (**50,000**) applies",
-            "`Iterable`: for custom logic or non-SOQL sources; no upper limit on scope"
+            "`Iterable`: for custom logic or non-SOQL sources; no upper limit on scope",
+            "A relationship subquery in the `QueryLocator` makes the batch slow (no chunking): query children in `execute()`"
           ]
         },
         {
@@ -541,7 +649,8 @@
             "**5** batch jobs queued or active at once",
             "Up to **100** more wait in the **Apex flex queue** (status Holding)",
             "Chain batches by calling `Database.executeBatch` in `finish()`, so B starts only after A is done",
-            "Add `Database.RaisesPlatformEvents`: a crashed chunk publishes a `BatchApexErrorEvent` with the failed record Ids"
+            "Add `Database.RaisesPlatformEvents`: a crashed chunk publishes a `BatchApexErrorEvent` with the failed record Ids",
+            "In a test only **one** `execute()` runs: insert no more records than one scope"
           ]
         },
         {
@@ -549,7 +658,7 @@
           "title": "Schedule it",
           "lang": "apex",
           "code": "public class NightlyJob implements Schedulable {\n    public void execute(SchedulableContext sc) {\n        Database.executeBatch(new CleanupBatch(), 500);\n    }\n}\n// sec min hour day month weekday\nSystem.schedule('Nightly 2am', '0 0 2 * * ?', new NightlyJob());",
-          "body": "The cron string reads seconds, minutes, hours, day of month, month, day of week. `?` means 'any' and goes in one of the two day fields. An org can have at most **100** scheduled Apex jobs. To run a batch just once later, `System.scheduleBatch(job, 'name', 60)` needs no Schedulable class."
+          "body": "The cron string reads seconds, minutes, hours, day of month, month, day of week. `?` means 'any' and goes in one of the two day fields. An org can have at most **100** scheduled Apex jobs. To run a batch just once later, `System.scheduleBatch(job, 'name', 60, 500)` (minutes, then an optional scope) needs no Schedulable class."
         },
         {
           "type": "trap",
@@ -667,6 +776,16 @@
           "body": "Calling `Database.executeBatch` from a trigger on every save floods the limit of **5** active batch jobs and the 100-slot flex queue. A busy day of edits soon fails with an error. Batch is for **big bulk work**, not quick per-record reactions. For those, enqueue one Queueable per transaction with all the record Ids."
         },
         {
+          "type": "list",
+          "title": "Scheduled Apex details",
+          "items": [
+            "`System.schedule` saves the object: member values set before scheduling come back on every run; `transient` ones don't",
+            "While its jobs are pending, deploying the class (or classes it uses) fails, unless Deployment Settings allow it",
+            "`execute()` gets a `SchedulableContext`; `getTriggerId()` gives the `CronTrigger` Id",
+            "No direct callouts: start a Queueable or batch that allows them"
+          ]
+        },
+        {
           "type": "tip",
           "title": "Remember it",
           "body": "**F-Q-B-S**: Future (fast and simple), Queueable (flexible), Batch (big), Schedule (clock). Add **PE** when many listeners must react."
@@ -744,7 +863,7 @@
           "title": "Publish",
           "lang": "apex",
           "code": "Order_Shipped__e evt = new Order_Shipped__e(\n    Order_Number__c = 'A-100');\nDatabase.SaveResult sr = EventBus.publish(evt);\nif (!sr.isSuccess()) { /* handle sr.getErrors() */ }",
-          "body": "Event objects end in `__e`. `EventBus.publish` returns a `SaveResult`. For **Publish After Commit** events, each call counts as one DML statement (150 per transaction). Publish Immediately calls have their own limit of 150. So build a list and publish it in one call, not one call per record."
+          "body": "Event objects end in `__e`. `EventBus.publish` returns a `SaveResult`. For **Publish After Commit** events, each call counts as one DML statement (150 per transaction). **Publish Immediately** calls count against a separate limit of 150 publish calls (`Limits.getPublishImmediateDML()`). So build a list and publish it in one call."
         },
         {
           "type": "list",
@@ -753,7 +872,8 @@
             "**Publish After Commit**: sent only if the transaction commits",
             "**Publish Immediately**: sent right away, even if the transaction **rolls back**",
             "Use Immediately for error logs that must survive a rollback",
-            "A successful `SaveResult` only means the publish was **queued**"
+            "A successful `SaveResult` only means the publish was **queued**",
+            "For the final result, pass a publish callback (`EventBus.EventPublishFailureCallback` or `EventPublishSuccessCallback`)"
           ]
         },
         {
@@ -762,8 +882,10 @@
           "items": [
             "Apex trigger (`after insert` only)",
             "Platform event-triggered flow",
-            "LWC via `lightning/empApi`",
-            "External: **Pub/Sub API** or CometD"
+            "LWC via `lightning/empApi` on the channel `/event/Order_Shipped__e` (CDC uses `/data/...`)",
+            "Replay Id `-1`: only new events; `-2`: every stored event, then new ones",
+            "External: **Pub/Sub API** or CometD",
+            "In tests, events deliver at `Test.stopTest()` or `Test.getEventBus().deliver()`"
           ]
         },
         {
@@ -776,7 +898,7 @@
           "title": "Resume after failure",
           "lang": "apex",
           "code": "for (Order_Shipped__e e : Trigger.new) {\n    // process e\n    EventBus.TriggerContext.currentContext()\n        .setResumeCheckpoint(e.ReplayId);\n}",
-          "body": "`setResumeCheckpoint` saves your place. If the trigger dies, the next run starts after that event. Or throw `EventBus.RetryableException` to resend the whole batch (up to 9 times)."
+          "body": "`setResumeCheckpoint` saves your place. If the trigger dies, the next run starts after that event. Or throw `EventBus.RetryableException` to resend the whole batch (up to 9 times). Without either, an uncaught exception just stops the trigger: the rest of the batch is skipped, and DML done before it stays saved."
         },
         {
           "type": "trap",
@@ -795,7 +917,7 @@
         },
         {
           "term": "EventBus.publish",
-          "say": "The Apex call that sends out platform events. Each call counts toward a limit of 150 per transaction, and gives back a SaveResult. Publish a whole list in one call."
+          "say": "The Apex call that sends platform events and gives back a SaveResult. After Commit calls count as DML (150); Publish Immediately calls have their own limit of 150. Publish a whole list in one call."
         },
         {
           "term": "SaveResult",
@@ -888,13 +1010,14 @@
         },
         {
           "type": "list",
-          "title": "CDC or platform event?",
+          "title": "CDC, platform event or outbound message?",
           "items": [
             "**CDC:** Salesforce publishes for you, whenever selected records change",
             "**CDC:** fixed shape: the record's fields plus a header",
             "**Platform event:** you design the fields and publish it yourself",
-            "**Platform event:** for business moments that aren't just a record change, like 'payment failed'",
-            "**Platform event:** can publish immediately; CDC only after commit"
+            "**Platform event:** for business moments, like 'payment failed'",
+            "**Platform event:** can publish immediately; CDC only after commit",
+            "**Outbound message:** no code; pushes chosen fields as SOAP to one endpoint and retries for up to 24 hours"
           ]
         },
         {
@@ -1067,6 +1190,103 @@
       ]
     },
     {
+      "id": "auto-17",
+      "title": "Callout Payloads & Multi-Endpoint Mocks",
+      "minutes": 4,
+      "objective": "Build JSON request bodies for callouts, and fake every callout in a test, even when one method calls several endpoints or a SOAP service.",
+      "terms": [
+        {
+          "term": "wrapper class",
+          "say": "A small Apex class you write just to shape data, for example one JSON row per user."
+        },
+        {
+          "term": "JSON.serialize",
+          "say": "Turns an Apex object or list into a JSON String. Null fields are kept unless you pass true as the second argument."
+        },
+        {
+          "term": "JSONGenerator",
+          "say": "Builds JSON step by step: start an object, write fields, end the object. Use it when the shape doesn't match a class."
+        },
+        {
+          "term": "HttpCalloutMock",
+          "say": "The interface for a fake HTTP reply in tests. Its respond() method gets the request and returns a made-up response."
+        },
+        {
+          "term": "static resource",
+          "say": "A file uploaded to Salesforce, like a sample JSON reply, that code and tests can read."
+        },
+        {
+          "term": "MultiStaticResourceCalloutMock",
+          "say": "A ready-made test mock that maps each endpoint URL to its own static resource as the fake reply."
+        },
+        {
+          "term": "WebServiceMock",
+          "say": "The interface for faking a SOAP reply in tests. Its doInvoke() method puts the fake reply into a map."
+        }
+      ],
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "A callout usually sends data, not just asks for it. You turn records into a JSON body, POST it, and check the answer. Tests can't reach the real server, so each callout needs a fake reply. When one method calls two services, say a token service and then a quote service, each call needs its own fake answer."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a rehearsal",
+          "body": "A test is a rehearsal with stand-ins. If two actors phone the same stand-in and both get the same line, the scene falls apart. Give each phone number its own stand-in, or hire one stand-in who checks who is calling and answers in character."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "Build the body with a wrapper",
+          "code": "public class RewardRow {\n    public Id userId;\n    public Integer points;\n    public String nickname;\n}\nList<RewardRow> rows = new List<RewardRow>();\nfor (User u : scope) {\n    RewardRow r = new RewardRow();\n    r.userId = u.Id;\n    r.points = 10;\n    rows.add(r);\n}\nreq.setBody(JSON.serialize(rows));         // keeps null fields\n// req.setBody(JSON.serialize(rows, true)); // leaves nulls out",
+          "body": "Shape the payload as a **wrapper class**, fill a list, then call **JSON.serialize**. It writes every field, nulls included; pass `true` as the second argument to drop null fields. The JSON keys are the variable names, so name them as the API expects."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "Or write it step by step",
+          "code": "JSONGenerator gen = JSON.createGenerator(false);\ngen.writeStartObject();\ngen.writeStringField('order-id', o.Name);\ngen.writeNumberField('total', o.Total__c);\ngen.writeFieldName('skus');\ngen.writeStartArray();\nfor (Line__c l : lines) { gen.writeString(l.Sku__c); }\ngen.writeEndArray();\ngen.writeEndObject();\nreq.setBody(gen.getAsString());",
+          "body": "**JSONGenerator** builds JSON piece by piece. Use it when a key isn't a valid Apex name (like `order-id`) or the shape doesn't match any class. `JSON.createGenerator(true)` pretty-prints. Finish with `getAsString()`."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "One mock, several endpoints",
+          "code": "@IsTest\npublic class QuoteMocks implements HttpCalloutMock {\n    public HttpResponse respond(HttpRequest req) {\n        HttpResponse res = new HttpResponse();\n        res.setStatusCode(200);\n        if (req.getEndpoint().endsWith('/token')) {\n            res.setBody('{\"access_token\":\"abc\"}');\n        } else {\n            res.setBody('{\"price\":42.0}');\n        }\n        return res;\n    }\n}\nTest.setMock(HttpCalloutMock.class, new QuoteMocks());",
+          "body": "Only one HTTP mock is active at a time: calling `Test.setMock` again replaces the first. So write one **HttpCalloutMock** whose `respond()` checks `req.getEndpoint()` (or `req.getMethod()`) and returns a different reply for each call."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "Or map endpoints to files",
+          "code": "MultiStaticResourceCalloutMock multi = new MultiStaticResourceCalloutMock();\nmulti.setStaticResource('https://auth.example.com/token', 'TokenReply');\nmulti.setStaticResource('https://api.example.com/quote', 'QuoteReply');\nmulti.setStatusCode(200);\nmulti.setHeader('Content-Type', 'application/json');\nTest.setMock(HttpCalloutMock.class, multi);",
+          "body": "`StaticResourceCalloutMock` gives every callout the same **static resource**. **MultiStaticResourceCalloutMock** maps each endpoint to its own file, with no mock class to write. Both are set with `Test.setMock(HttpCalloutMock.class, ...)`."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "Fake a SOAP reply",
+          "code": "@IsTest\nglobal class PaySvcMock implements WebServiceMock {\n    global void doInvoke(Object stub, Object request,\n            Map<String, Object> response, String endpoint,\n            String soapAction, String requestName,\n            String responseNS, String responseName,\n            String responseType) {\n        PaySvc.payInvoiceResponse_element reply =\n            new PaySvc.payInvoiceResponse_element();\n        reply.status = 'PAID';\n        response.put('response_x', reply);\n    }\n}\n// in the test:\nTest.setMock(WebServiceMock.class, new PaySvcMock());",
+          "body": "For WSDL2Apex classes, implement **WebServiceMock**. `doInvoke()` returns nothing: you hand back the fake by putting the generated response element into the `response` map under the key `'response_x'`. One SOAP mock answers every SOAP call, so check `requestName` to tell them apart."
+        },
+        {
+          "type": "trap",
+          "body": "`Test.setMock` doesn't stack. Set it twice and only the last mock answers, so a token call and a quote call get the same reply. `SeeAllData=true` doesn't help either: a test can never reach a real endpoint. Use one mock that checks the endpoint, or `MultiStaticResourceCalloutMock`."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**Wrapper plus JSON.serialize for the body; one mock that knows every number.** Pass `true` to drop nulls. SOAP mocks put their reply in `response_x`."
+        }
+      ],
+      "check": [
+        "auto-x48",
+        "auto-x99",
+        "auto-q67"
+      ]
+    },
+    {
       "id": "auto-10",
       "title": "Inbound: Apex REST & SOAP",
       "minutes": 3,
@@ -1196,6 +1416,113 @@
       ]
     },
     {
+      "id": "auto-18",
+      "title": "Apex REST in Practice",
+      "minutes": 4,
+      "objective": "Read headers and parameters, set status codes, unit test Apex REST classes, and know the standard APIs outside tools call.",
+      "terms": [
+        {
+          "term": "RestContext",
+          "match": [
+            "RestContext.request",
+            "RestContext.response"
+          ],
+          "say": "The class that holds the current Apex REST call, as RestContext.request and RestContext.response."
+        },
+        {
+          "term": "RestRequest",
+          "say": "The incoming call: its URI, HTTP method, headers, params (the ?key=value parts) and body."
+        },
+        {
+          "term": "urlMapping",
+          "say": "The URL pattern in @RestResource that decides which Apex class answers a call under /services/apexrest/."
+        },
+        {
+          "term": "@JsonAccess",
+          "say": "An Apex class annotation that says where its objects may be turned into JSON or read back: never, sameNamespace, samePackage or always."
+        },
+        {
+          "term": "Composite",
+          "say": "A standard REST API resource that runs up to 25 subrequests in one call; later ones can use earlier results."
+        },
+        {
+          "term": "sObject Tree",
+          "say": "A standard REST API resource that creates new parent records and their children in one request."
+        },
+        {
+          "term": "Postman",
+          "say": "An app for sending API requests by hand. Salesforce shares a ready collection of its APIs for it."
+        }
+      ],
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Your Apex REST class works when you try it by hand. Real clients also send headers, like a region code, and query parameters, and they expect exact status codes back. This lesson shows how to read them and how to unit test the class without any HTTP call. It also covers the standard APIs outside tools call."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a mail room",
+          "body": "Every letter has an envelope (the headers), a note in the corner (the parameters) and the letter itself (the body). The mail clerk, **RestContext**, hands you all three. In a test no courier comes, so you write the envelope yourself and put it on the clerk's desk."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "Headers, parameters, status",
+          "code": "@RestResource(urlMapping='/zones/*')\nglobal with sharing class ZoneApi {\n    @HttpGet\n    global static String check() {\n        RestRequest req = RestContext.request;\n        String region = req.headers.get('Region-Code');\n        if (String.isBlank(region)) region = 'US';\n        String drone = req.params.get('droneId'); // ?droneId=D-7\n        if (drone == null) {\n            RestContext.response.statusCode = 400;\n            return 'Missing droneId';\n        }\n        return Zones.lookup(region, drone);\n    }\n}",
+          "body": "`RestContext.request.headers` and `.params` are Maps: `get()` returns null when a key is missing, so set your own default. `params` holds the `?key=value` parts of the URL. For any status besides the defaults (like 400 or 201), set `RestContext.response.statusCode` yourself."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "Test it without HTTP",
+          "code": "@IsTest\nstatic void missingDroneGets400() {\n    RestRequest req = new RestRequest();\n    req.requestURI = '/services/apexrest/zones/';\n    req.httpMethod = 'GET';\n    req.addHeader('Region-Code', 'DE');      // no droneId param\n    RestContext.request = req;\n    RestContext.response = new RestResponse();\n\n    String result = ZoneApi.check();          // a plain static call\n\n    Assert.areEqual(400, RestContext.response.statusCode);\n}",
+          "body": "A test makes no HTTP call. Build a **RestRequest** yourself: URI, method, headers, `params` and `requestBody` (a Blob). Assign it, plus a new `RestResponse`, to `RestContext`, then call the static method. Cover bad input too: missing headers, wrong values and the status codes you set."
+        },
+        {
+          "type": "list",
+          "title": "Which class answers?",
+          "items": [
+            "An **exact** `urlMapping` match always wins",
+            "Otherwise the **longest** matching wildcard pattern wins: `/orders/returns/*` beats `/orders/*`",
+            "No match: **404**. Mappings are case-sensitive",
+            "A namespaced class wins a collision with an unnamespaced one"
+          ]
+        },
+        {
+          "type": "text",
+          "title": "Who may serialize your class",
+          "body": "**@JsonAccess** on a class sets where its objects may be serialized to JSON or deserialized from it. Its `serializable` and `deserializable` parameters take `never`, `sameNamespace`, `samePackage` or `always`. From API 49.0 both default to `sameNamespace`, so code outside your namespace needs `always`. It controls who may do it, not which fields or nulls get written."
+        },
+        {
+          "type": "list",
+          "title": "Standard APIs from outside",
+          "items": [
+            "**REST API** `/services/data/vXX.X/sobjects/Account/`: one record per call",
+            "**Composite**: up to **25** subrequests in one call; later ones reuse earlier results (`@{newAcct.id}`); `allOrNone` can undo all",
+            "**sObject Tree**: new parents plus children, up to 200 records, in one request",
+            "**sObject Collections**: up to 200 records per request",
+            "**Bulk API 2.0**: big loads, processed in the background",
+            "Try them in **Postman** with the Salesforce API collection"
+          ]
+        },
+        {
+          "type": "trap",
+          "body": "Apex REST quietly **drops null fields** from a returned object, so a client expecting `\"discount\": null` gets no key at all. Changing the field's type or marking it `transient` doesn't help. Return `void` and write the JSON yourself into `RestContext.response.responseBody` with `Blob.valueOf(JSON.serialize(dto))`: `JSON.serialize` keeps nulls."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**Headers and params are Maps; status is yours to set.** In tests, build the RestRequest yourself. The longest mapping wins, and nulls vanish unless you serialize them yourself."
+        }
+      ],
+      "check": [
+        "auto-x101",
+        "auto-x102",
+        "auto-q65"
+      ]
+    },
+    {
       "id": "auto-11",
       "title": "Flow Meets Apex",
       "minutes": 3,
@@ -1219,7 +1546,7 @@
           "title": "Invocable action",
           "lang": "apex",
           "code": "public class ScoreLeads {\n    public class Request {\n        @InvocableVariable(required=true) public Id leadId;\n        @InvocableVariable public String source;\n    }\n    @InvocableMethod(label='Score Leads' callout=false)\n    public static List<Integer> score(List<Request> reqs) {\n        // bulkified: one query for all reqs\n        return new List<Integer>();\n    }\n}",
-          "body": "Flow can now call **Score Leads**; the `label` is the name admins see, and `category` groups it in Flow Builder. The inner class bundles several inputs with `@InvocableVariable` (fields must be `public` or `global`). Set `callout=true` when the action calls another system."
+          "body": "Flow can now call **Score Leads**; the `label` is the name admins see. The inner class bundles inputs with `@InvocableVariable` (fields must be `public` or `global`). Its options: `label`, `description`, `placeholderText`, `required`, `defaultValue`, but never `defaultValue` with `required=true`. Set `callout=true` when the action calls another system."
         },
         {
           "type": "list",
@@ -1322,7 +1649,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Juno skips bad addresses, but plain `insert` or `update` is all-or-nothing: one bad row and every row rolls back. The `Database` class gives you more control. Save the good rows and report the bad, undo part of your work, build queries at run time. Imports rarely have perfect data. The risk: careless run-time queries can let users inject their own SOQL."
+          "body": "Plain `insert` or `update` is all-or-nothing: one bad row and every row rolls back. The `Database` class gives you more control. Save the good rows and report the bad, undo part of your work, build queries at run time. Imports rarely have perfect data. The risk: careless run-time queries can let users inject their own SOQL."
         },
         {
           "type": "tip",
@@ -1428,6 +1755,325 @@
         "auto-q46",
         "auto-q47",
         "auto-q48"
+      ]
+    },
+    {
+      "id": "auto-14",
+      "title": "Advanced SOQL: Joins & Aggregates",
+      "minutes": 4,
+      "objective": "Filter with semi-joins and anti-joins, and summarize with aggregates without breaking the query-row or for-loop limits.",
+      "terms": [
+        {
+          "term": "semi-join",
+          "say": "A filter that keeps records whose Id or lookup appears in a subquery's results: IN (SELECT ...)."
+        },
+        {
+          "term": "anti-join",
+          "say": "The opposite of a semi-join: NOT IN (SELECT ...) keeps records that don't appear in the subquery's results."
+        },
+        {
+          "term": "subquery",
+          "say": "A query inside another query, in brackets. In a join it must return one lookup field."
+        },
+        {
+          "term": "query-row limit",
+          "say": "The governor limit of 50,000 records retrieved by SOQL in one transaction."
+        },
+        {
+          "term": "AggregateResult",
+          "say": "The read-only row type that aggregate queries return. You read each value with get() and its name."
+        },
+        {
+          "term": "expr0",
+          "say": "The name Salesforce gives the first aggregate that has no alias of its own. The next one is expr1."
+        },
+        {
+          "term": "GROUP BY ROLLUP",
+          "say": "A GROUP BY option that adds subtotal rows and a grand total row to the grouped results."
+        },
+        {
+          "term": "GROUPING",
+          "say": "A SOQL function: GROUPING(field) is 1 on a subtotal row where that field is rolled up, and 0 otherwise."
+        },
+        {
+          "term": "queryMore",
+          "say": "How a SOQL for loop fetches the next chunk of rows behind the scenes. Aggregate queries cannot use it."
+        }
+      ],
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "PD1 taught plain filters. PD2 adds two power tools. A **semi-join** filters one object by what exists on another: 'Accounts that have an open Case'. An **anti-join** is the reverse: 'Accounts with no open Case'. Aggregates like `SUM()` and `COUNT()` let the database do your math. Each tool has strict rules, and the exam tests them."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a guest list",
+          "body": "A semi-join is a guest list: let in everyone whose name is on the other party's list. An anti-join is the ban list. Either list must hold names (Ids), not descriptions. An aggregate is the head count at the door: you get the total without walking guests in yourself. But the doorman still counts each guest."
+        },
+        {
+          "type": "code",
+          "lang": "soql",
+          "title": "Semi-join and anti-join",
+          "code": "// Semi-join: Accounts that have a won Opportunity\nSELECT Id FROM Account\nWHERE Id IN (SELECT AccountId FROM Opportunity WHERE IsWon = true)\n\n// Anti-join: Accounts with no open Case\nSELECT Id FROM Account\nWHERE Id NOT IN (SELECT AccountId FROM Case WHERE IsClosed = false)\n\n// Lookup to lookup: Contacts whose Account has an open Case\nSELECT Id FROM Contact\nWHERE AccountId IN (SELECT AccountId FROM Case WHERE IsClosed = false)",
+          "body": "The left side is an Id or a lookup field. The **subquery** returns one lookup field that points to the same object, so `Id NOT IN (SELECT AccountId ...)`, never `SELECT Id FROM Case`. A join can sit in the same query as a parent-child subquery like `(SELECT Id FROM Contacts)`."
+        },
+        {
+          "type": "list",
+          "title": "Join rules the exam tests",
+          "items": [
+            "The subquery can't query the **same object** as the main query",
+            "No `ORDER BY`, `LIMIT`, `COUNT` or `FOR UPDATE` inside the subquery",
+            "No dot paths on either side: `AccountId`, not `Account.Id`",
+            "At most **two** `IN` or `NOT IN` subqueries per `WHERE`; never joined with `OR`; no nesting",
+            "Not allowed as the subquery object: **Task**, **Event**, Note, Attachments, ActivityHistory, OpenActivity"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "How aggregates count rows",
+          "code": "Integer open = [SELECT COUNT() FROM Case WHERE IsClosed = false];\n// 1 query row\n\nAggregateResult[] perOwner = [SELECT OwnerId, COUNT(Id) n\n    FROM Case WHERE IsClosed = false GROUP BY OwnerId];\n// 1 row per group: 40 owners = 40 rows\n\nAggregateResult[] sums = [SELECT SUM(Refund__c) total\n    FROM Case WHERE IsClosed = false];\n// every Case added up counts: 30,000 Cases = 30,000 rows",
+          "body": "Aggregates still use the **query-row limit** of 50,000. `COUNT()` and `COUNT(field)` cost **1 row**, or one per group with `GROUP BY`. Every other function (`SUM`, `AVG`, `MIN`, `MAX`) counts **each row it reads**. So a `SUM` over 60,000 records fails, even though it returns one row."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "Read results by name",
+          "code": "for (AggregateResult ar : [\n        SELECT StageName, SUM(Amount), MAX(CloseDate) lastClose\n        FROM Opportunity GROUP BY StageName]) {\n    Decimal total = (Decimal) ar.get('expr0');   // no alias\n    Date last = (Date) ar.get('lastClose');\n    String stage = (String) ar.get('StageName');\n}",
+          "body": "Each row is an **AggregateResult**; read values with `get()`. An aggregate with no alias is named `expr0`, `expr1` and so on, counting only the unaliased ones, left to right. A grouped field keeps its own name. And aggregate queries can't use **queryMore**: in a SOQL for loop, more than 2,000 result rows throws an error."
+        },
+        {
+          "type": "code",
+          "lang": "soql",
+          "title": "Subtotals with ROLLUP",
+          "code": "SELECT Region__c, Product_Line__c, SUM(Amount__c) total,\n       GROUPING(Region__c) gR, GROUPING(Product_Line__c) gP\nFROM Sales_Line__c\nGROUP BY ROLLUP(Region__c, Product_Line__c)",
+          "body": "**GROUP BY ROLLUP** adds subtotals and a grand total. With 4 regions selling 3 product lines each, you get 12 detail rows, 4 region subtotals and 1 grand total: 17 rows. Only the **first** field gets subtotals; there's none per product line. The **GROUPING** function marks them. `GROUPING(field)` is 1 where that field is rolled up; the grand total has all 1s."
+        },
+        {
+          "type": "trap",
+          "body": "Parent-child subqueries have their own catch. Say an Account has 200 or more children. In a SOQL for loop, reading `acct.Contacts` whole, or its `size()`, throws **Aggregate query has too many rows**. Loop over them instead: `for (Contact c : acct.Contacts)` fetches them in chunks. A LIMIT in the subquery isn't the fix."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**IN finds, NOT IN excludes; the subquery returns a lookup, never the same object.** `COUNT` costs one row (one per group); `SUM` costs every row. No alias? `expr0`. Aggregate for loops stop at 2,000."
+        }
+      ],
+      "check": [
+        "auto-x1",
+        "auto-x4",
+        "auto-x108"
+      ]
+    },
+    {
+      "id": "auto-15",
+      "title": "SOQL Keywords: Locks, Types & Places",
+      "minutes": 4,
+      "objective": "Use FOR UPDATE, TYPEOF, date literals, ALL ROWS and location queries correctly, and know the limits of each.",
+      "terms": [
+        {
+          "term": "FOR UPDATE",
+          "say": "Keywords at the end of a SOQL query that lock the returned records until your transaction ends, so nobody else can change them."
+        },
+        {
+          "term": "polymorphic field",
+          "say": "A lookup that can point to more than one object, like a Task's What (Account, Opportunity and more) or Who (Contact or Lead)."
+        },
+        {
+          "term": "TYPEOF",
+          "say": "A SOQL clause that picks different fields depending on which object a polymorphic field points to."
+        },
+        {
+          "term": "date literal",
+          "match": [
+            "date literals"
+          ],
+          "say": "A ready-made date range in SOQL, like TODAY, THIS_WEEK or LAST_N_DAYS:7. No date math needed."
+        },
+        {
+          "term": "ALL ROWS",
+          "say": "Apex SOQL keywords that also return deleted records in the Recycle Bin, and archived activities."
+        },
+        {
+          "term": "compound field",
+          "say": "One field made of parts, like an address (street, city and more) or a geolocation (latitude and longitude). Read-only as a whole."
+        },
+        {
+          "term": "DISTANCE",
+          "say": "A SOQL function that gives the distance between two locations, in miles or kilometers."
+        },
+        {
+          "term": "GEOLOCATION",
+          "say": "A SOQL function that turns a latitude and a longitude into a location, for use inside DISTANCE."
+        }
+      ],
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "A few SOQL keywords change how a query behaves. **FOR UPDATE** locks records, so two users can't overwrite each other. **TYPEOF** reads fields from a lookup that can point to different objects. Date literals, **ALL ROWS** and location functions save you code. Each one has rules the exam checks."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a library desk",
+          "body": "FOR UPDATE is borrowing a book: while it's out, others can read the catalog card but can't take it. ALL ROWS is checking the returns bin too. TYPEOF is a clerk who asks 'novel or magazine?' before reading out the right details. And a phone call (a callout) means you hand the book back."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "Lock before you change",
+          "code": "List<Inventory__c> stock = [\n    SELECT Id, On_Hand__c FROM Inventory__c\n    WHERE Product__c = :productId\n    FOR UPDATE];          // always last; no ORDER BY\nstock[0].On_Hand__c -= qty;\nupdate stock;             // the lock ends when the transaction ends",
+          "body": "`FOR UPDATE` goes at the very end and locks every row the query returns until your transaction ends. You can't use it with `ORDER BY` (sort in Apex instead) or with `ALL ROWS`. Other users can still **read** the rows; they just can't change or lock them."
+        },
+        {
+          "type": "list",
+          "title": "Lock rules",
+          "items": [
+            "Another transaction that wants the same lock waits up to **10 seconds**, then gets a `QueryException`",
+            "A **callout releases** your `FOR UPDATE` locks (the log shows `FOR_UPDATE_LOCKS_RELEASE`): call out first, then lock, re-read and update",
+            "**Batch Apex:** `FOR UPDATE` in `start()` doesn't apply; re-query the chunk with `FOR UPDATE` inside `execute()`"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "TYPEOF and What.Type",
+          "code": "for (Event e : [SELECT Subject,\n                 TYPEOF What\n                   WHEN Account THEN Name, Industry\n                   WHEN Opportunity THEN Name, StageName\n                   ELSE Name\n                 END\n               FROM Event WHERE StartDateTime = TODAY]) {\n    if (e.What instanceof Opportunity) {\n        String stage = ((Opportunity) e.What).StageName;\n    }\n}",
+          "body": "A **polymorphic field** like `What` or `Who` can point to several objects. **TYPEOF** picks fields per type (`ELSE` is optional) and works in normal Apex queries. In Apex, check `instanceof`, then cast. To filter by type, use `WHERE What.Type = 'Account'` or a semi-join on `WhatId`."
+        },
+        {
+          "type": "list",
+          "title": "Date literals and ALL ROWS",
+          "items": [
+            "**Date literals** like `TODAY`, `THIS_WEEK`, `LAST_MONTH` and `NEXT_N_DAYS:5` work on Date and DateTime fields",
+            "`LAST_N_DAYS:7` starts at midnight 7 days ago and runs to now, so **today is included** (8 calendar days)",
+            "**ALL ROWS** (Apex only) also returns Recycle Bin records: `WHERE IsDeleted = true ALL ROWS`, then `undelete` them"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "Location queries",
+          "code": "List<Warehouse__c> near = [\n    SELECT Name FROM Warehouse__c\n    WHERE DISTANCE(Location__c, GEOLOCATION(37.77, -122.41), 'mi') < 20\n    ORDER BY DISTANCE(Location__c, GEOLOCATION(37.77, -122.41), 'mi')\n    LIMIT 10];\n\nw.Location__Latitude__s = 30.27;     // change the parts\nw.Location__Longitude__s = -97.74;",
+          "body": "An address or a geolocation is a **compound field**: read-only as a whole, so change its parts. **DISTANCE** compares a location field with **GEOLOCATION**(lat, long): field first, unit `'mi'` or `'km'` (never a bind variable). It allows only `<` and `>`, in `WHERE` and `ORDER BY`."
+        },
+        {
+          "type": "trap",
+          "body": "Keywords in the wrong place fail. `FOR UPDATE` with `ORDER BY` won't run. `FOR UPDATE` in a batch `start()` locks nothing for the chunks. A callout between the lock and the update lets another user change the row. And `What instanceof Account` is Apex, not SOQL: inside a query, filter with `What.Type`."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**Lock last, call out first.** FOR UPDATE ends the query, waits 10 seconds, and lets go at a callout. LAST_N_DAYS counts today. ALL ROWS finds the Recycle Bin. Change compound fields by their parts."
+        }
+      ],
+      "check": [
+        "auto-x6",
+        "auto-x9",
+        "auto-x11"
+      ]
+    },
+    {
+      "id": "auto-16",
+      "title": "Dynamic Apex & SOSL",
+      "minutes": 4,
+      "objective": "Create classes and records from names known only at run time, read fields by name, and search with SOSL within its limits and in tests.",
+      "terms": [
+        {
+          "term": "dynamic Apex",
+          "say": "Code that works with classes, objects and fields whose names it only learns while running, for example from Custom Metadata."
+        },
+        {
+          "term": "Type.forName",
+          "say": "Finds an Apex class by its name, given as a String, and returns its Type. Then newInstance() creates an object of it."
+        },
+        {
+          "term": "newSObject",
+          "say": "A method on an object token (SObjectType) that creates a new, empty record of that object."
+        },
+        {
+          "term": "getSObject",
+          "say": "Reads the parent record from a queried record by relationship name, like getSObject('Account')."
+        },
+        {
+          "term": "Database.queryWithBinds",
+          "say": "Runs a query String and fills its :names from a Map of values, so input stays data."
+        },
+        {
+          "term": "SOSL",
+          "say": "Salesforce Object Search Language. It searches text across many objects at once with FIND, using the search index."
+        },
+        {
+          "term": "Test.setFixedSearchResults",
+          "say": "In a test, sets the record Ids that the next SOSL searches return. Without it, SOSL in tests returns nothing."
+        }
+      ],
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Sometimes your code learns names only while running. Think of a class name in Custom Metadata, an object an admin picked, or a field chosen on a page. **Dynamic Apex** handles this: you create classes and records from Strings and read fields by name. **SOSL** is the other search tool: it finds text across many objects at once."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a vending machine",
+          "body": "You don't hold the snack; you hold its code, like 'B4'. The machine looks up the code and hands you the item. `Type.forName('EmeaTaxHandler')` is typing in the code for a class. A wrong code gets you nothing (null), so check before you use it."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "A class from its name",
+          "code": "Region_Setting__mdt cfg = Region_Setting__mdt.getInstance('APAC');\nType t = Type.forName(cfg.Handler_Class__c);   // e.g. 'ApacTaxHandler'\nif (t == null) { throw new ConfigException('No such class'); }\nTaxHandler h = (TaxHandler) t.newInstance();\nDecimal tax = h.calculate(order);",
+          "body": "**Type.forName** finds the class and returns its `System.Type` (null if there's none). `newInstance()` calls its no-argument constructor and returns an `Object`, so cast it to your interface. Swap the class name in metadata and the code doesn't change. There's no `new Type(name)`."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "A record from its object name",
+          "code": "Schema.SObjectType tok = Schema.getGlobalDescribe().get(objName);\nif (tok == null) { throw new ConfigException('No such object'); }\nSObject rec = tok.newSObject();\nrec.put('Name', 'Dock 4');      // set a field by name\ninsert rec;\nObject v = rec.get('Name');      // read a field by name",
+          "body": "`Schema.getGlobalDescribe()` maps each object's API name to its token, and **newSObject** creates an empty record of it. Then `put(field, value)` and `get(field)` work with field names as Strings. You can't write `new SObject(name)`, and the map returns null for a name that doesn't exist."
+        },
+        {
+          "type": "code",
+          "lang": "apex",
+          "title": "Parent and child fields by name",
+          "code": "SObject c = Database.query('SELECT Id, Account.Name, ' +\n    '(SELECT Id FROM Cases) FROM Contact LIMIT 1');\n// c.get('Account.Name')  -> SObjectException\nString acct = (String) c.getSObject('Account').get('Name');\nList<SObject> cases = c.getSObjects('Cases');",
+          "body": "`get()` reads only fields on the record itself. A dot path like `'Account.Name'` throws an `SObjectException`. Step to the parent with getSObject, then call `get('Name')` on it. For the child rows of a subquery, use `getSObjects('Cases')`."
+        },
+        {
+          "type": "list",
+          "title": "Bind maps and names",
+          "items": [
+            "**Database.queryWithBinds** matches map keys to `:names` **ignoring case**: keys `'stage'` and `'Stage'` together throw a `QueryException`",
+            "`Database.query` binds only simple variables: `:acctId`, not `:acct.Id`",
+            "Field and object names can't be bound: check them with describe (`fields.getMap()`, `isAccessible()`) first"
+          ]
+        },
+        {
+          "type": "list",
+          "title": "SOSL facts",
+          "items": [
+            "**SOSL** like `FIND 'Acme' IN NAME FIELDS RETURNING Account, Contact` searches many objects in one go",
+            "Results: a `List<List<SObject>>`, one list per object, in `RETURNING` order",
+            "Limit: **20** SOSL searches per transaction; one `FIND` with `OR` can search several words",
+            "Dynamic SOSL: `Search.query(searchText)`"
+          ]
+        },
+        {
+          "type": "trap",
+          "body": "SOSL in a test method returns **empty lists**, even for records the test just inserted. Wrapping the insert in `Test.startTest()` or adding `SeeAllData=true` doesn't help. Call **Test.setFixedSearchResults** with the Ids you expect; later searches return those, still filtered by the search's `WHERE` and `LIMIT`."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**Name in, thing out:** `Type.forName(name).newInstance()` for classes, `getGlobalDescribe().get(name).newSObject()` for records. No dot paths in `get()`. SOSL: 20 per transaction, and empty in tests until you fix the results."
+        }
+      ],
+      "check": [
+        "auto-x16",
+        "auto-x114",
+        "auto-x107"
       ]
     }
   ],
@@ -1641,6 +2287,231 @@
       "id": "auto-f42",
       "front": "Do `transient` fields reach a Transaction Finalizer?",
       "back": "No. Serialization skips them, so they don't persist. Other fields keep the values they had when the Queueable ended."
+    },
+    {
+      "id": "auto-f43",
+      "front": "What are a semi-join and an anti-join in SOQL?",
+      "back": "Semi-join: `WHERE Id IN (SELECT AccountId FROM ...)` keeps matches. Anti-join: `NOT IN` keeps the rest. The subquery returns a lookup to the main query's object."
+    },
+    {
+      "id": "auto-f44",
+      "front": "Which objects can't be the object of a semi-join subquery?",
+      "back": "Task, Event, Note, Attachments, ActivityHistory and OpenActivity. Query them first, collect the Ids in a Set, then filter with the Set."
+    },
+    {
+      "id": "auto-f45",
+      "front": "What isn't allowed inside a semi-join or anti-join subquery?",
+      "back": "ORDER BY, LIMIT, COUNT, FOR UPDATE, dot paths, the same object as the main query, OR, and another join nested inside."
+    },
+    {
+      "id": "auto-f46",
+      "front": "How do aggregate queries count toward the 50,000 query-row limit?",
+      "back": "COUNT() or COUNT(field): 1 row, or 1 per group with GROUP BY. SUM, AVG, MIN and MAX: every row they read."
+    },
+    {
+      "id": "auto-f47",
+      "front": "What name does an aggregate without an alias get?",
+      "back": "expr0, expr1 and so on, numbered left to right, counting only the aggregates that have no alias of their own."
+    },
+    {
+      "id": "auto-f48",
+      "front": "What does GROUP BY ROLLUP add, and how do you spot its rows?",
+      "back": "Subtotal rows for each group level plus one grand total row. GROUPING(field) is 1 on rows where that field is rolled up."
+    },
+    {
+      "id": "auto-f49",
+      "front": "What happens when an aggregate query in a SOQL for loop returns 3,000 rows?",
+      "back": "It throws: aggregate queries can't use queryMore, so more than 2,000 rows in a for loop fails at run time."
+    },
+    {
+      "id": "auto-f50",
+      "front": "When does 'Aggregate query has too many rows' appear?",
+      "back": "In a SOQL for loop, when code reads a child subquery list whole, or its size(), with 200 or more children. Loop over the children instead."
+    },
+    {
+      "id": "auto-f51",
+      "front": "What are the rules of FOR UPDATE?",
+      "back": "It goes last, with no ORDER BY or ALL ROWS. The lock lasts until the transaction ends. Others can still read. A waiter gets a QueryException after 10 seconds."
+    },
+    {
+      "id": "auto-f52",
+      "front": "What happens to FOR UPDATE locks when you make a callout?",
+      "back": "They are released (FOR_UPDATE_LOCKS_RELEASE in the log). Make the callout first, then lock, re-read and update."
+    },
+    {
+      "id": "auto-f53",
+      "front": "How do you lock records in Batch Apex?",
+      "back": "FOR UPDATE in start() doesn't apply. Re-query the chunk's Ids with FOR UPDATE inside execute()."
+    },
+    {
+      "id": "auto-f54",
+      "front": "How do you filter a polymorphic lookup like What by type?",
+      "back": "WHERE What.Type = 'Account', or a semi-join: WhatId IN (SELECT Id FROM Account). TYPEOF picks fields per type; instanceof is for Apex."
+    },
+    {
+      "id": "auto-f55",
+      "front": "Does LAST_N_DAYS:7 include today?",
+      "back": "Yes. It starts at midnight 7 days ago and runs to now: 8 calendar days. LAST_N_DAYS:1 is yesterday and today."
+    },
+    {
+      "id": "auto-f56",
+      "front": "How do you find deleted records so you can undelete them?",
+      "back": "Query with ALL ROWS (Apex only), like WHERE IsDeleted = true ALL ROWS, then call undelete on the list. ALL ROWS can't be used with FOR UPDATE."
+    },
+    {
+      "id": "auto-f57",
+      "front": "How do you change a geolocation or address compound field?",
+      "back": "Set its parts, like Location__Latitude__s or BillingCity. The compound field itself is read-only."
+    },
+    {
+      "id": "auto-f58",
+      "front": "What are the rules of DISTANCE in SOQL?",
+      "back": "DISTANCE(field, GEOLOCATION(lat, long), 'mi' or 'km'). The field comes first. Only < or >, in WHERE and ORDER BY. The unit can't be a bind variable."
+    },
+    {
+      "id": "auto-f59",
+      "front": "How do you create an object of a class whose name is in a String?",
+      "back": "(MyInterface) Type.forName(name).newInstance(). forName returns null when no such class exists."
+    },
+    {
+      "id": "auto-f60",
+      "front": "How do you create a record of an object whose name is in a String?",
+      "back": "Schema.getGlobalDescribe().get(objName).newSObject(), then put('Field__c', value) to set fields by name."
+    },
+    {
+      "id": "auto-f61",
+      "front": "How do you read Account.Name from a generic SObject Contact?",
+      "back": "rec.getSObject('Account').get('Name'). get('Account.Name') throws an SObjectException. For child rows: getSObjects('Cases')."
+    },
+    {
+      "id": "auto-f62",
+      "front": "What does queryWithBinds do with map keys that differ only in case?",
+      "back": "It compares keys without case, so 'stage' and 'Stage' in one map throw a QueryException."
+    },
+    {
+      "id": "auto-f63",
+      "front": "What does SOSL return in a test method?",
+      "back": "Empty results. Call Test.setFixedSearchResults(ids) first; WHERE and LIMIT in the search still filter them. Limit: 20 SOSL searches per transaction."
+    },
+    {
+      "id": "auto-f64",
+      "front": "How does a merge fire triggers?",
+      "back": "No merge event. Losers fire delete triggers, the winner fires update triggers. In after delete, MasterRecordId holds the winner. Moved child records fire nothing."
+    },
+    {
+      "id": "auto-f65",
+      "front": "What does Trigger.old hold in the re-run after a workflow field update?",
+      "back": "The values from before the user's original save, not the values the user saved."
+    },
+    {
+      "id": "auto-f66",
+      "front": "What runs again in a recursive save?",
+      "back": "Before and after triggers. Assignment, auto-response, workflow and escalation rules, flows and roll-up summaries are skipped."
+    },
+    {
+      "id": "auto-f67",
+      "front": "How do you set the order of two record-triggered flows on one object?",
+      "back": "Give each a Trigger Order value from 1 to 2,000. Lower numbers run first."
+    },
+    {
+      "id": "auto-f68",
+      "front": "How do you log every failed row from a DmlException?",
+      "back": "Loop i from 0 to getNumDml() - 1: getDmlIndex(i) is the row's place in the list, getDmlMessage(i) its error."
+    },
+    {
+      "id": "auto-f69",
+      "front": "What causes 'Duplicate id in list'?",
+      "back": "One DML list holds the same record Id twice, often a parent added once per child. Collect parents in a Map<Id, SObject> and save values()."
+    },
+    {
+      "id": "auto-f70",
+      "front": "Why does a Set<Id> recursion guard fail in before insert?",
+      "back": "Every Id is still null, so only the first add(null) returns true, and only one record is processed."
+    },
+    {
+      "id": "auto-f71",
+      "front": "Which channel and replay Ids does empApi use for a platform event?",
+      "back": "Channel /event/Name__e (CDC uses /data/...). Replay -1: only new events. Replay -2: all stored events, then new ones."
+    },
+    {
+      "id": "auto-f72",
+      "front": "What happens after an uncaught exception in a platform event trigger?",
+      "back": "The trigger stops and skips the rest of the batch. DML done before stays saved; only throwing `EventBus.RetryableException` rolls it back."
+    },
+    {
+      "id": "auto-f73",
+      "front": "How does EventBus.publish count against limits?",
+      "back": "Publish After Commit: each call is one DML statement (150 limit). Publish Immediately: a separate limit of 150 publish calls."
+    },
+    {
+      "id": "auto-f74",
+      "front": "When is an outbound message the right tool?",
+      "back": "A no-code SOAP push of chosen fields to one endpoint, from a flow or workflow rule. It retries for up to 24 hours while the endpoint is down."
+    },
+    {
+      "id": "auto-f75",
+      "front": "How do you fake two different HTTP endpoints in one test?",
+      "back": "One HttpCalloutMock whose respond() checks req.getEndpoint(), or MultiStaticResourceCalloutMock with a static resource per endpoint. A second setMock just replaces the first."
+    },
+    {
+      "id": "auto-f76",
+      "front": "How does a WebServiceMock hand back its fake reply?",
+      "back": "doInvoke() returns nothing: put the response element into the response map under the key 'response_x'."
+    },
+    {
+      "id": "auto-f77",
+      "front": "How do you build a JSON body that leaves nulls out?",
+      "back": "JSON.serialize(obj, true). By default JSON.serialize keeps null fields. For a custom shape, use JSONGenerator."
+    },
+    {
+      "id": "auto-f78",
+      "front": "Which urlMapping wins when two classes match?",
+      "back": "An exact match; otherwise the longest matching wildcard pattern; with no match, 404."
+    },
+    {
+      "id": "auto-f79",
+      "front": "How do you keep null keys in an Apex REST response?",
+      "back": "Return void and write Blob.valueOf(JSON.serialize(dto)) to RestContext.response.responseBody. Returned objects drop null fields."
+    },
+    {
+      "id": "auto-f80",
+      "front": "How do you read a header and a query parameter in Apex REST?",
+      "back": "RestContext.request.headers.get('Name') and RestContext.request.params.get('key'). Both return null when missing."
+    },
+    {
+      "id": "auto-f81",
+      "front": "How do you unit test an Apex REST method?",
+      "back": "Build a RestRequest (URI, method, headers, params, requestBody), set RestContext.request and a new RestResponse, call the method, then assert."
+    },
+    {
+      "id": "auto-f82",
+      "front": "What does the Composite REST resource do?",
+      "back": "Runs up to 25 subrequests in one call; later ones use earlier results through @{ref.id}; allOrNone rolls all back on a failure."
+    },
+    {
+      "id": "auto-f83",
+      "front": "What does @JsonAccess control?",
+      "back": "Where a class's objects may be serialized or deserialized: never, sameNamespace, samePackage or always. From API 49.0 both default to sameNamespace."
+    },
+    {
+      "id": "auto-f84",
+      "front": "Which options does @InvocableVariable take?",
+      "back": "label, description, placeholderText, required and defaultValue. The variable must be public or global, and defaultValue with required throws an error."
+    },
+    {
+      "id": "auto-f85",
+      "front": "What limits a batch class in a test?",
+      "back": "Only one execute() runs, so insert no more records than one scope. Results are ready after Test.stopTest()."
+    },
+    {
+      "id": "auto-f86",
+      "front": "How do you run a batch once, later, with a set scope?",
+      "back": "System.scheduleBatch(batch, jobName, minutesFromNow, scope). No Schedulable class is needed."
+    },
+    {
+      "id": "auto-f87",
+      "front": "What does a scheduled Apex class keep, and what blocks deploys?",
+      "back": "Member values set before System.schedule persist to every run (transient ones don't). Pending jobs block deploying the class unless Deployment Settings allow it."
     }
   ],
   "questions": [
@@ -2930,7 +3801,7 @@
     },
     {
       "id": "auto-x1",
-      "lesson": "auto-12",
+      "lesson": "auto-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A support manager wants every Account that had at least one Task created this week. A developer adds this query to a service class. What is the result?",
@@ -2956,7 +3827,7 @@
     },
     {
       "id": "auto-x2",
-      "lesson": "auto-12",
+      "lesson": "auto-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A developer is reviewing queries written by a junior teammate for a renewal dashboard. Which two queries are valid SOQL? (Choose 2)",
@@ -2983,7 +3854,7 @@
     },
     {
       "id": "auto-x3",
-      "lesson": "auto-12",
+      "lesson": "auto-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A nightly job emails partner managers. One partner Account has 450 Contacts. The code below sometimes fails on that Account. What is the cause and the fix?",
@@ -3009,7 +3880,7 @@
     },
     {
       "id": "auto-x4",
-      "lesson": "auto-12",
+      "lesson": "auto-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A service dashboard controller runs these three queries. The org has 30,000 open Cases owned by 40 different users. How many rows count toward the 50,000 query-row limit?",
@@ -3035,7 +3906,7 @@
     },
     {
       "id": "auto-x5",
-      "lesson": "auto-12",
+      "lesson": "auto-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A sales report loops over this query. The data has 3 regions, and each region sold exactly 2 product lines (6 combinations, no null values). How many rows does the loop process, and how does the code spot the grand total row?",
@@ -3061,7 +3932,7 @@
     },
     {
       "id": "auto-x6",
-      "lesson": "auto-12",
+      "lesson": "auto-15",
       "difficulty": 3,
       "pack": "hard",
       "q": "Two warehouse users sometimes reserve the last unit of the same product at the same moment. A developer adds `FOR UPDATE` to the reservation query below, but the query now fails. Why?",
@@ -3087,7 +3958,7 @@
     },
     {
       "id": "auto-x7",
-      "lesson": "auto-12",
+      "lesson": "auto-15",
       "difficulty": 3,
       "pack": "hard",
       "q": "A reservation method locks the Inventory rows, calls an external pricing API, then updates the stock. Under load, the stock is still sometimes oversold. What is the most likely reason?",
@@ -3113,7 +3984,7 @@
     },
     {
       "id": "auto-x8",
-      "lesson": "auto-12",
+      "lesson": "auto-15",
       "difficulty": 3,
       "pack": "hard",
       "q": "An order desk uses `FOR UPDATE` to stop two agents from editing the same `Order__c` record at once. Which two statements about these locks are true? (Choose 2)",
@@ -3140,7 +4011,7 @@
     },
     {
       "id": "auto-x9",
-      "lesson": "auto-12",
+      "lesson": "auto-15",
       "difficulty": 3,
       "pack": "hard",
       "q": "A daily digest totals today's open pipeline from Tasks. Tasks can relate to Accounts or Opportunities. What happens when this code runs?",
@@ -3166,7 +4037,7 @@
     },
     {
       "id": "auto-x10",
-      "lesson": "auto-12",
+      "lesson": "auto-15",
       "difficulty": 3,
       "pack": "hard",
       "q": "A report must show only Events whose related record (`What`) is an Account, not an Opportunity or Campaign. Which two WHERE clauses on an Event query return exactly those Events? (Choose 2)",
@@ -3193,7 +4064,7 @@
     },
     {
       "id": "auto-x11",
-      "lesson": "auto-12",
+      "lesson": "auto-15",
       "difficulty": 2,
       "pack": "hard",
       "q": "A service lead asks for every Case created 'in the last 7 days', and wants to know whether today's Cases are included. Which records does this query return?",
@@ -3248,7 +4119,7 @@
     },
     {
       "id": "auto-x13",
-      "lesson": "auto-12",
+      "lesson": "auto-16",
       "difficulty": 3,
       "pack": "hard",
       "q": "A pipeline filter builds its bind map from user choices. A bug adds a second key. What happens when this runs?",
@@ -3274,7 +4145,7 @@
     },
     {
       "id": "auto-x14",
-      "lesson": "auto-12",
+      "lesson": "auto-16",
       "difficulty": 3,
       "pack": "hard",
       "q": "A generic export utility reads values from queried records by field path. What happens on the last line, and what is the fix?",
@@ -3326,7 +4197,7 @@
     },
     {
       "id": "auto-x16",
-      "lesson": "auto-12",
+      "lesson": "auto-16",
       "difficulty": 2,
       "pack": "hard",
       "q": "Tax rules differ by region, so the org stores each region's handler class name in Custom Metadata (for example, `'EmeaTaxHandler'`). Every handler implements the `TaxHandler` interface. Which line creates the right handler at run time?",
@@ -3378,7 +4249,7 @@
     },
     {
       "id": "auto-x18",
-      "lesson": "auto-1",
+      "lesson": "auto-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "`Touches__c` on a Lead is 1. A user changes it to 10. A workflow rule field update then adds 1, making it 11. The after update trigger below runs again after the workflow field update. What does that second run log?",
@@ -3457,7 +4328,7 @@
     },
     {
       "id": "auto-x21",
-      "lesson": "auto-1",
+      "lesson": "auto-13",
       "difficulty": 2,
       "pack": "hard",
       "q": "`Invoice_Line__c` is the detail in a master-detail with `Invoice__c`, which has a roll-up summary field `Total__c`. `Invoice__c` has an after update trigger that queues an ERP sync. A Data Loader job inserts 500 lines spread across 20 Invoices. What happens to the Invoice trigger?",
@@ -4167,7 +5038,7 @@
     },
     {
       "id": "auto-x48",
-      "lesson": "auto-9",
+      "lesson": "auto-17",
       "difficulty": 3,
       "pack": "hard",
       "q": "A method calls two endpoints: a token service, then a quotes service. The test below fails because both callouts get the same JSON. Which two changes give each callout its own fake response? (Choose 2)",
@@ -4560,7 +5431,7 @@
     },
     {
       "id": "auto-x63",
-      "lesson": "auto-1",
+      "lesson": "auto-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "An after update trigger on Case sets a field on the same Cases and saves them again. In that second (recursive) save, which two run again for those Cases? (Choose 2)",
@@ -4637,7 +5508,7 @@
     },
     {
       "id": "auto-x66",
-      "lesson": "auto-1",
+      "lesson": "auto-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "A data steward merges three duplicate Contacts into one. A developer's Contact triggers must log which records lost and which one won. Which two statements are true? (Choose 2)",
@@ -4688,7 +5559,7 @@
     },
     {
       "id": "auto-q55",
-      "lesson": "auto-1",
+      "lesson": "auto-13",
       "difficulty": 2,
       "q": "Opportunity has two after-save record-triggered flows. 'Set Region' must always run before 'Notify Region Lead'. What should the admin do?",
       "options": [
@@ -4711,7 +5582,7 @@
     },
     {
       "id": "auto-x68",
-      "lesson": "auto-2",
+      "lesson": "auto-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "A web-to-lead import inserts 50 Leads in one transaction. How many of them get a `Score__c` from this trigger?",
@@ -4816,7 +5687,7 @@
     },
     {
       "id": "auto-x72",
-      "lesson": "auto-2",
+      "lesson": "auto-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "An import uses a plain `insert rows;` on 300 records. Support wants a log line for each failed row: its position in the list and its error text. Which code in the `DmlException` catch block does this?",
@@ -4840,7 +5711,7 @@
     },
     {
       "id": "auto-x73",
-      "lesson": "auto-2",
+      "lesson": "auto-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "A data load inserts Contacts, several of them under the same Account. The load fails with this trigger. What is the cause and the fix?",
@@ -5089,7 +5960,7 @@
     },
     {
       "id": "auto-x81",
-      "lesson": "auto-5",
+      "lesson": "auto-15",
       "difficulty": 3,
       "pack": "hard",
       "q": "A batch updates `Inventory__c` stock while warehouse users edit the same records. The developer wants to lock each chunk's records so no edits are overwritten. What should they do?",
@@ -5113,7 +5984,7 @@
     },
     {
       "id": "auto-x82",
-      "lesson": "auto-5",
+      "lesson": "auto-6",
       "difficulty": 3,
       "pack": "hard",
       "q": "A team schedules `NightlyPriceSync` with `System.schedule()`. Which two statements about this scheduled class are true? (Choose 2)",
@@ -5636,7 +6507,7 @@
     },
     {
       "id": "auto-x99",
-      "lesson": "auto-9",
+      "lesson": "auto-17",
       "difficulty": 3,
       "pack": "hard",
       "q": "A test needs a fake reply from a WSDL2Apex-generated SOAP class. Which line completes this mock?",
@@ -5689,7 +6560,7 @@
     },
     {
       "id": "auto-x101",
-      "lesson": "auto-10",
+      "lesson": "auto-18",
       "difficulty": 3,
       "pack": "hard",
       "q": "An `@HttpGet` method returns a `PriceDto` object. The mobile app expects a `discount` key even when it's null, but the key is missing from the JSON. What should the developer do?",
@@ -5713,7 +6584,7 @@
     },
     {
       "id": "auto-x102",
-      "lesson": "auto-10",
+      "lesson": "auto-18",
       "difficulty": 3,
       "pack": "hard",
       "q": "Class A has `urlMapping='/orders/*'` and class B has `urlMapping='/orders/returns/*'`. A client calls `/services/apexrest/orders/returns/8812`. Which class handles it?",
@@ -5860,7 +6731,7 @@
     },
     {
       "id": "auto-x106",
-      "lesson": "auto-12",
+      "lesson": "auto-16",
       "difficulty": 3,
       "pack": "hard",
       "q": "A global search box runs this SOSL. Which records does `second` hold?",
@@ -5886,7 +6757,7 @@
     },
     {
       "id": "auto-x107",
-      "lesson": "auto-12",
+      "lesson": "auto-16",
       "difficulty": 3,
       "pack": "hard",
       "q": "This test always fails, even though the Account is inserted first. Why, and what is the fix?",
@@ -5912,7 +6783,7 @@
     },
     {
       "id": "auto-x108",
-      "lesson": "auto-12",
+      "lesson": "auto-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "Sales ops wants every Account that has no open Opportunities. Which query returns them?",
@@ -5936,7 +6807,7 @@
     },
     {
       "id": "auto-x109",
-      "lesson": "auto-12",
+      "lesson": "auto-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A pipeline report groups Opportunities by stage. Which key reads the total Amount from each `AggregateResult`?",
@@ -5962,7 +6833,7 @@
     },
     {
       "id": "auto-x110",
-      "lesson": "auto-12",
+      "lesson": "auto-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A nightly job loops over `[SELECT OwnerId, COUNT(Id) n FROM Task GROUP BY OwnerId]` in a SOQL for loop. The org has about 3,500 task owners. What happens?",
@@ -6039,7 +6910,7 @@
     },
     {
       "id": "auto-x113",
-      "lesson": "auto-12",
+      "lesson": "auto-15",
       "difficulty": 3,
       "pack": "hard",
       "q": "A user deleted several Contacts from the 'Bluefin' Account last week. A developer must restore them in Apex. Which approach works?",
@@ -6063,7 +6934,7 @@
     },
     {
       "id": "auto-x114",
-      "lesson": "auto-12",
+      "lesson": "auto-16",
       "difficulty": 3,
       "pack": "hard",
       "q": "An import tool reads an object API name, such as `'Shipment__c'`, from Custom Metadata into `objName`. It then sets fields with `rec.put()` and inserts `rec`. Which line creates `rec`?",
@@ -6087,7 +6958,7 @@
     },
     {
       "id": "auto-q64",
-      "lesson": "auto-12",
+      "lesson": "auto-16",
       "difficulty": 2,
       "q": "A lookup helper runs one SOSL search per keyword inside a loop. A user enters 25 keywords. What happens?",
       "options": [
@@ -6107,6 +6978,146 @@
         "SOSL has its own limit of 20, apart from SOQL's 100."
       ],
       "source": "Apex Developer Guide: Execution Governors and Limits"
+    },
+    {
+      "id": "auto-q65",
+      "lesson": "auto-18",
+      "difficulty": 3,
+      "q": "A developer must unit test an Apex REST `@HttpGet` method. The method reads a `Region-Code` header and returns status 400 when the `orderId` parameter is missing. How should the test give the method its input?",
+      "options": [
+        "Use `Test.setMock(HttpCalloutMock.class, ...)` so the platform routes a fake GET request to the class",
+        "Send a request with `new Http().send()` to `/services/apexrest/` between `Test.startTest()` and `Test.stopTest()`",
+        "Build a `RestRequest` with the header and params, assign it to `RestContext.request`, then call the method",
+        "Mark the test `@IsTest(SeeAllData=true)` so the headers of real requests in the org are visible to it"
+      ],
+      "answer": [
+        2
+      ],
+      "explain": "Apex REST tests make no HTTP call. Build a `RestRequest` with its URI, method, headers and params. Assign it and a new `RestResponse` to `RestContext`. Then call the static method and check `RestContext.response.statusCode`.",
+      "wrong": [
+        "`HttpCalloutMock` fakes outbound callouts from your code. It doesn't send requests into your own REST class.",
+        "Tests can't make real HTTP calls, not even to your own org.",
+        "",
+        "`SeeAllData` only opens org data. There are no real requests for a test to read."
+      ],
+      "source": "Apex Developer Guide: RestRequest Class, RestContext Class; Trailhead: Apex Web Services"
+    },
+    {
+      "id": "auto-q66",
+      "lesson": "auto-18",
+      "difficulty": 2,
+      "q": "An external billing system must, in one HTTP call to Salesforce's standard REST API, create an Account and then update an existing Contact so that its `AccountId` is the new Account. If either step fails, neither change may stay. What should it use?",
+      "options": [
+        "The sObject Tree resource, which saves a new parent together with its existing child records",
+        "The Composite resource with `allOrNone` set to true, the second subrequest using `@{newAcct.id}`",
+        "Two calls to the sObject resource, rolling back the first one by hand if the second one fails",
+        "Bulk API 2.0, which runs both changes together in one background job and returns the results"
+      ],
+      "answer": [
+        1
+      ],
+      "explain": "The Composite resource runs up to 25 subrequests in one call. A later subrequest can use an earlier result through a reference like `@{newAcct.id}`, and `allOrNone` rolls everything back if one fails.",
+      "wrong": [
+        "sObject Tree only creates new records. It can't update an existing Contact.",
+        "",
+        "That is two calls, not one, and nothing undoes the first call for you.",
+        "Bulk API jobs are for large loads of one object each. They can't pass a new Id from one step to the next."
+      ],
+      "source": "REST API Developer Guide: Composite; sObject Tree"
+    },
+    {
+      "id": "auto-q67",
+      "lesson": "auto-17",
+      "difficulty": 2,
+      "q": "A batch posts user rewards to a partner API with `req.setBody(JSON.serialize(rows))`, where `rows` is a list of a wrapper class. The partner rejects any key whose value is null, and `nickname` is often empty. What is the simplest fix?",
+      "options": [
+        "Mark `nickname` as `transient` so that it's written only when it has a value",
+        "Call `JSON.serializePretty(rows)`, which leaves out keys whose values are empty",
+        "Add `@JsonAccess(serializable='never')` to the wrapper class to skip its nulls",
+        "Call `JSON.serialize(rows, true)`, which leaves the null fields out of the JSON"
+      ],
+      "answer": [
+        3
+      ],
+      "explain": "`JSON.serialize` keeps null fields by default. Its second argument, `suppressApexObjectNulls`, set to `true` leaves them out.",
+      "wrong": [
+        "`transient` fields are never serialized, so `nickname` would be missing even when it has a value.",
+        "`serializePretty` only adds line breaks and spaces. Nulls are still written.",
+        "`@JsonAccess` controls who may serialize the class. `never` would make serializing it fail.",
+        ""
+      ],
+      "source": "Apex Reference Guide: JSON Class (serialize); Trailhead: Apex Callouts superbadge"
+    },
+    {
+      "id": "auto-q68",
+      "lesson": "auto-15",
+      "difficulty": 2,
+      "q": "A store locator must return the 10 warehouses within 50 km of a customer, nearest first. `Location__c` is a geolocation field. Which `WHERE` clause completes the query?",
+      "code": "List<Warehouse__c> near = [\n    SELECT Name FROM Warehouse__c\n    WHERE /* ??? */\n    ORDER BY DISTANCE(Location__c, GEOLOCATION(40.71, -74.00), 'km')\n    LIMIT 10];",
+      "lang": "apex",
+      "options": [
+        "`DISTANCE(GEOLOCATION(40.71, -74.00), Location__c, 'km') < 50`",
+        "`DISTANCE(Location__c, GEOLOCATION(40.71, -74.00), :unitKm) < 50`",
+        "`DISTANCE(Location__c, GEOLOCATION(40.71, -74.00), 'km') < 50`",
+        "`DISTANCE(Location__c, GEOLOCATION(40.71, -74.00), 'km') <= 50`"
+      ],
+      "answer": [
+        2
+      ],
+      "explain": "`DISTANCE` takes the location field first and `GEOLOCATION` second, a literal unit (`'mi'` or `'km'`), and only the `<` or `>` operators.",
+      "wrong": [
+        "When you mix a field and `GEOLOCATION`, the field must come first.",
+        "The unit can't be a bind variable; write `'km'` or `'mi'` in the query.",
+        "",
+        "`DISTANCE` supports only `<` and `>`, not `<=`."
+      ],
+      "source": "SOQL and SOSL Reference: Location-Based SOQL Queries"
+    },
+    {
+      "id": "auto-q69",
+      "lesson": "auto-15",
+      "difficulty": 2,
+      "q": "A delivery app must move a warehouse to new coordinates. `Location__c` is a custom geolocation field on `Warehouse__c`. Which code saves the change?",
+      "options": [
+        "`w.Location__Latitude__s = 30.27; w.Location__Longitude__s = -97.74; update w;`",
+        "`w.Location__c = Location.newInstance(30.27, -97.74); update w;`",
+        "`w.put('Location__c', '30.27,-97.74'); update w;`",
+        "`w.Location__c.setLatitude(30.27); w.Location__c.setLongitude(-97.74); update w;`"
+      ],
+      "answer": [
+        0
+      ],
+      "explain": "A geolocation field is a compound field, and compound fields are read-only as a whole. Set its parts, `Location__Latitude__s` and `Location__Longitude__s`, then save.",
+      "wrong": [
+        "",
+        "The compound value can't be set, so this assignment fails.",
+        "The compound field can't be written by name either, and a String isn't a location.",
+        "The `Location` class has no setters, and the compound value is read-only anyway."
+      ],
+      "source": "Object Reference: Compound Field Considerations and Limitations"
+    },
+    {
+      "id": "auto-q70",
+      "lesson": "auto-18",
+      "difficulty": 3,
+      "q": "A managed package (API version 60.0) has a `PriceRequest` class. Subscriber org code, outside the package's namespace, must be able to build it with `JSON.deserialize`. What should the package developer add?",
+      "options": [
+        "`@JsonAccess(deserializable='always')` on the `PriceRequest` class",
+        "Nothing: any `global` class can be deserialized by any namespace",
+        "`@JsonAccess` with no parameters on the `PriceRequest` class",
+        "`@JsonAccess(serializable='samePackage')` on the class"
+      ],
+      "answer": [
+        0
+      ],
+      "explain": "From API 49.0, serialization and deserialization default to `sameNamespace`. `@JsonAccess(deserializable='always')` lets code in any namespace deserialize the class.",
+      "wrong": [
+        "",
+        "Being `global` doesn't change the JSON default, which is the same namespace only.",
+        "The annotation needs at least one parameter.",
+        "That controls serializing, not deserializing, and it still excludes subscriber code."
+      ],
+      "source": "Apex Developer Guide: JsonAccess Annotation"
     }
   ]
 }

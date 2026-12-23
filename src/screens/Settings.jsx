@@ -11,6 +11,7 @@ import { useFeedback } from '../components/Feedback.jsx';
 import { ReminderSettings } from '../components/ReminderSettings.jsx';
 import { iconOption, LookSettings, ReadingSettings, SoundSettings } from '../components/settings/SettingsGroups.jsx';
 import { Icon } from '../components/icons/Icon.jsx';
+import { sfx } from '../audio/sfx.js';
 import { LessonStyleEditor } from '../components/style/LessonStyleEditor.jsx';
 import { styleName } from '../engine/lessonStyle.js';
 import { sections, themeOf } from '../data/index.js';
@@ -20,15 +21,21 @@ function LessonStyleSettings() {
   const style = useStore((s) => s.settings.lessonStyle);
   const worlds = sections.filter((sec) => sec.world?.lessonStyle).map((sec) => themeOf(sec.id).name);
   return (
+    <>
+    <a className="style-quiz-row" href="#/style?then=/settings" onClick={() => sfx.tap()}>
+      <span className="pq-tile" data-tone="gold" aria-hidden="true"><Icon name="review" /></span>
+      <span className="grow"><strong>Find my study style</strong><span className="small muted">A short quiz. Take it again any time.</span></span>
+      <Icon name="next" />
+    </a>
     <details className="disclosure lesson-style-settings">
       <summary><Icon name="sparkles" /> <span className="grow">Lesson style: <strong>{styleName(style)}</strong></span> <Icon name="down" className="disclosure-chev" /></summary>
       <div className="stack-s" style={{ marginTop: 10 }}>
         {worlds.length === 0 && <p className="small muted">This exam’s lessons always show every part.</p>}
         {worlds.length > 0 && worlds.length < sections.length && <p className="small muted">Used in {worlds.join(', ')}.</p>}
         <LessonStyleEditor style={style} onChange={(v) => updateSettings({ lessonStyle: v, styleAsked: true })} />
-        <a className="btn small" href="#/style?then=/settings"><Icon name="review" /> Retake the questions</a>
       </div>
     </details>
+    </>
   );
 }
 

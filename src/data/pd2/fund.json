@@ -89,9 +89,11 @@
           "body": "**Sharing = Rows, Security = Columns.** Keywords pick the rows. `USER_MODE` and `stripInaccessible` guard the columns."
         },
         {
-          "type": "tip",
+          "type": "code",
           "title": "Newer orgs (API 67.0+)",
-          "body": "The Apex Developer Guide says this changes at **API 67.0+**. Classes with no keyword run `with sharing`, and Apex runs in **user mode** by default. A class with no keyword that **extends** a parent takes the parent's mode. At 66.0 and earlier, the default is system mode. **Exam questions assume the classic behaviour unless they name the API version.**"
+          "lang": "apex",
+          "code": "// Saved at API 67.0, no keyword, no access mode\npublic class RatingService {\n  public static List<Account> hot() {\n    return [SELECT Name, Rating__c FROM Account];\n  }\n}\n// Sam can't see Rating__c   -> QueryException\n// Sam can see Rating__c     -> only the rows Sam may see\n// Same class at API 66.0    -> every row, Rating__c filled",
+          "body": "For classes saved at **API 67.0+**, the Apex Developer Guide changes two defaults. No keyword means `with sharing` (a class that **extends** a parent takes its mode). And database work runs in **user mode**, so object permissions and FLS are checked. At 66.0 and earlier it's system mode and the classic rules above. **Exam questions assume the classic rules unless they name a version.**"
         }
       ],
       "check": [
@@ -172,7 +174,7 @@
           "title": "User mode SOQL & DML",
           "lang": "apex",
           "code": "List<Account> accs = [SELECT Id, Name FROM Account WITH USER_MODE];\ninsert as user newAcc;\nDatabase.update(accs, AccessLevel.USER_MODE);",
-          "body": "These run the query and the saves in **user mode**, which checks object permissions, FLS **and** sharing. One keyword covers all three, and it fails loudly with an exception when access is missing. `WITH SYSTEM_MODE` and `as system` do the opposite. Salesforce recommends user mode for new code."
+          "body": "These run the query and the saves in **user mode**, which checks object permissions, FLS **and** sharing. One keyword covers all three, and it fails loudly with an exception when access is missing. `WITH SYSTEM_MODE` and `as system` skip the object and field checks. Which rows they see still follows the class's sharing keyword. Salesforce recommends user mode for new code."
         },
         {
           "type": "text",
@@ -184,7 +186,7 @@
           "title": "Strip instead of fail",
           "lang": "apex",
           "code": "SObjectAccessDecision d =\n  Security.stripInaccessible(AccessType.CREATABLE, recs);\ninsert d.getRecords();\nSystem.debug(d.getRemovedFields());",
-          "body": "`stripInaccessible` quietly removes fields the user can't access and hands back clean copies. Use it when the work should still go on, like a form that saves only what the user may write. Save `getRecords()`, not the original list. Access types: `READABLE`, `CREATABLE`, `UPDATABLE`, `UPSERTABLE`. It doesn't support `AggregateResult`."
+          "body": "`stripInaccessible` quietly removes fields the user can't access and hands back clean copies. Use it when the work should still go on, like a form that saves only what the user may write. Save `getRecords()`, not the original list. Access types: `READABLE`, `CREATABLE`, `UPDATABLE`, `UPSERTABLE`. Pass it `AggregateResult` rows and it throws an exception at run time (it still compiles)."
         },
         {
           "type": "code",
@@ -205,7 +207,7 @@
         },
         {
           "type": "trap",
-          "body": "Don't treat `USER_MODE` and `SECURITY_ENFORCED` as the same. `USER_MODE` also checks `WHERE` fields and enforces **sharing**. It can list **all** blocked fields with `QueryException.getInaccessibleFields()`."
+          "body": "Don't treat `USER_MODE` and `SECURITY_ENFORCED` as the same. `USER_MODE` also checks `WHERE` fields and enforces **sharing**, and it can name **every** blocked field. A query: `QueryException.getInaccessibleFields()`. `insert as user` throws a `DmlException`: call `getDmlFieldNames(0)`. `Database.insert(recs, false, AccessLevel.USER_MODE)` doesn't throw: call `getFields()` on each failed `SaveResult`'s errors."
         },
         {
           "type": "try",
@@ -329,17 +331,17 @@
           "type": "list",
           "title": "House rules",
           "items": [
-            "There's only a share object when the OWD is **Private** or **Public Read Only**: if everyone can edit, there's nothing to share.",
-            "A share must give **more** than the OWD, so Read on Public Read Only fails.",
-            "A master-detail child has none (**Controlled by Parent**): share the parent.",
-            "**All** stays with the owner.",
-            "Standard objects use fields like `AccountAccessLevel`."
+            "There's a share object only when the OWD is **Private** or **Public Read Only**",
+            "A share must give **more** than the OWD: Read on Public Read Only fails with `FIELD_FILTER_VALIDATION_EXCEPTION`",
+            "A master-detail child has none (**Controlled by Parent**): share the parent",
+            "`UserOrGroupId`: a user, a public group or a role's group, never the guest user",
+            "`AccountShare` uses `AccountId` and `AccountAccessLevel`, not `ParentId` and `AccessLevel`"
           ]
         },
         {
           "type": "code",
           "title": "Why every share needs a reason",
-          "body": "The reason, `RowCause`, decides how long a share lasts. Leave it out and it's **Manual**, and Manual shares are deleted when the record gets a new owner. So you create your own **Apex sharing reason** (custom objects only), like Team Member: those shares survive owner changes. Strictly, only they count as Apex managed sharing. Only admins with Modify All Data can edit them.",
+          "body": "The reason, `RowCause`, decides how long a share lasts. Leave it out and it's **Manual**: deleted when the owner changes. A second Manual share for the same user, say Edit over Read, just upgrades the old row. Your own **Apex sharing reason**, like Team Member, survives owner changes. Only Modify All Data users can change those; the owner's Sharing button can't remove them.",
           "lang": "apex",
           "code": "// See every share on one project, and why it exists\nProject__c proj = [SELECT Id FROM Project__c LIMIT 1];\nfor (Project__Share s : [\n      SELECT UserOrGroupId, AccessLevel, RowCause\n      FROM Project__Share\n      WHERE ParentId = :proj.Id]) {\n  System.debug(s.RowCause + ': ' + s.AccessLevel);\n}\n// Owner: All            <- the owner, always there\n// Team_Member__c: Edit  <- your reason share\n// Manual: Read          <- if someone used the Sharing button"
         },
@@ -438,7 +440,7 @@
         },
         {
           "term": "Apex sharing reason",
-          "say": "A custom reason you create for your code's shares, on custom objects only. These shares stay when the owner changes. Only users with Modify All Data (a top admin power) can edit them in the UI."
+          "say": "A reason you create for your code's shares. Setup offers it on custom objects; standard objects get one through the Metadata API. These shares stay when the owner changes. Only Modify All Data users can edit them."
         },
         {
           "term": "Controlled by Parent",
@@ -547,7 +549,7 @@
       "check": [
         "fund-q12",
         "fund-q13",
-        "fund-q14"
+        "fund-q15"
       ],
       "terms": [
         {
@@ -621,6 +623,114 @@
       ]
     },
     {
+      "id": "fund-10",
+      "title": "Hierarchy Settings Up Close",
+      "minutes": 4,
+      "objective": "Read hierarchy custom settings with the right method, give tests their own configuration, and reach settings and metadata from formulas.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Maya's staff discount lives in a **hierarchy custom setting**. It can hold one record for the org, one per profile and one per user. `SetupOwnerId` says whose each record is: the org's, a profile's or a user's Id. One record per owner, so there is only **one** org-level record. The read methods differ in how much of the hierarchy they look at."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like…",
+          "body": "The branch's specials board has the house prices. Managers pin a note over it, and Sam pins his own over that. Reading for Sam, you take each line from the top note that has it written. A blank line on Sam's note? You see the line underneath. That's `getInstance()`. Reading just one note, blanks and all, is `getValues()`."
+        },
+        {
+          "type": "code",
+          "title": "Four ways to read",
+          "lang": "apex",
+          "code": "// Org: Max_Discount__c = 10, Region_Email__c = ops@nib.example\n// Sales Manager profile: Max_Discount__c = 20, email blank\n// No user record for Dana (a Sales Manager)\nPricing__c a = Pricing__c.getInstance();          // 20, ops@... (merged)\nPricing__c b = Pricing__c.getInstance(danaId);    // same as a\nPricing__c c = Pricing__c.getValues(profileId);   // 20, email null\nPricing__c o = Pricing__c.getOrgDefaults();       // 10, ops@...",
+          "body": "`getInstance()` fills each field from the lowest level that sets it: user, then profile, then org. `getValues(id)` reads that one level only, so a blank field there is `null`. `getOrgDefaults()` reads the org record, or an empty object if there is none. None of them uses a SOQL query."
+        },
+        {
+          "type": "text",
+          "title": "No record at your level",
+          "body": "Dana has no user-level record, yet `getInstance()` still returns a record: a **new** object with `Id` = `null`, the merged fields from above and `SetupOwnerId` = Dana's Id. That's handy: set a field on it and `upsert` it to give Dana her own record. And if nothing is set anywhere, you get empty fields, not `null`."
+        },
+        {
+          "type": "code",
+          "title": "Tests bring their own settings",
+          "lang": "apex",
+          "code": "@TestSetup static void setup() {\n  insert new Integration_Config__c(\n    SetupOwnerId = UserInfo.getOrganizationId(),\n    Endpoint__c  = 'https://a.example.com');\n}\n@IsTest static void usesBackup() {\n  Integration_Config__c cfg = Integration_Config__c.getOrgDefaults();\n  cfg.Endpoint__c = 'https://b.example.com';\n  update cfg;   // a second insert would fail\n  // ...call the service and assert...\n}",
+          "body": "Custom setting records are **data**, so a test can't see the org's values. Insert them, best in `@TestSetup`. Need a different value in one test? **Update** the record from `getOrgDefaults()`. From API 42.0, inserting another record with the same `SetupOwnerId` throws `DUPLICATE_VALUE`."
+        },
+        {
+          "type": "code",
+          "title": "Test custom metadata without live values",
+          "lang": "apex",
+          "code": "public class DiscountSelector {\n  @TestVisible static Map<String, Discount__mdt> fakes;\n  public static Discount__mdt byName(String name) {\n    return fakes != null ? fakes.get(name)\n                         : Discount__mdt.getInstance(name);\n  }\n}\n// In the test:\nDiscountSelector.fakes = new Map<String, Discount__mdt>{\n  'Gold' => (Discount__mdt) JSON.deserialize(\n    '{\"DeveloperName\":\"Gold\",\"Percent__c\":15}',\n    Discount__mdt.class) };",
+          "body": "Tests see the org's real custom metadata, so an admin's edit can break an assertion. And DML can't insert test records. The fix is a **seam**: all reads go through a **selector**, and the test hands it records built in memory with `JSON.deserialize`. That can set any field, `DeveloperName` too."
+        },
+        {
+          "type": "list",
+          "title": "Formulas can read config too",
+          "items": [
+            "Hierarchy custom setting: `$Setup.Pricing__c.Max_Discount__c`, already merged for the running user",
+            "Custom metadata record: $CustomMetadata, then type, record and field: `$CustomMetadata.Discount__mdt.Gold.Percent__c`",
+            "List custom settings: not available in formulas",
+            "Use them in validation rules and formula fields, with no Apex"
+          ]
+        },
+        {
+          "type": "trap",
+          "body": "Don't expect `getValues(profileId)` to fall back to the org value: it **never merges**, so a blank field stays `null`. Don't expect the merged record from `getInstance()` to have an `Id` when there's no user record: it's `null`. And never insert a second org-level record: there can only be one, so update it."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**Instance inherits, Values stay put, OrgDefaults is the floor.** Tests insert settings, and feed metadata through a selector."
+        }
+      ],
+      "check": [
+        "fund-q14",
+        "fund-x17",
+        "fund-x18"
+      ],
+      "terms": [
+        {
+          "term": "hierarchy custom setting",
+          "say": "A custom setting that can hold one record for the org, one per profile and one per user. Reading it for a user picks the most specific value."
+        },
+        {
+          "term": "SetupOwnerId",
+          "say": "The field that says whose a hierarchy setting record is: the org's Id, a profile's Id or a user's Id. There can be one record per owner."
+        },
+        {
+          "term": "getValues",
+          "match": [
+            "getValues(id)"
+          ],
+          "say": "Reads a hierarchy setting at exactly one level, a user's or a profile's. It never fills blanks from higher levels, so unset fields come back null."
+        },
+        {
+          "term": "getOrgDefaults",
+          "match": [
+            "getOrgDefaults()"
+          ],
+          "say": "Reads the org-level record of a hierarchy setting, the bottom layer everyone falls back on. With none set, it returns an empty object."
+        },
+        {
+          "term": "DUPLICATE_VALUE",
+          "say": "The error when a save would make a second record where only one may exist, like a second org-level record of a hierarchy setting."
+        },
+        {
+          "term": "selector",
+          "say": "A class that holds all the reads for one kind of data. Tests can swap what it returns, so code never depends on live values."
+        },
+        {
+          "term": "JSON.deserialize",
+          "say": "Turns JSON text into an Apex object. Tests use it to build custom metadata records in memory, since DML can't insert them."
+        },
+        {
+          "term": "$CustomMetadata",
+          "say": "How a formula reads a custom metadata record: type, record name, then field, like $CustomMetadata.Discount__mdt.Gold.Percent__c."
+        }
+      ]
+    },
+    {
       "id": "fund-5",
       "title": "Locales, Currencies & Time Zones",
       "minutes": 4,
@@ -646,10 +756,10 @@
         },
         {
           "type": "code",
-          "title": "Know your user",
+          "title": "Know your user's clock and calendar",
           "lang": "apex",
-          "code": "TimeZone tz = UserInfo.getTimeZone();\nString loc  = UserInfo.getLocale();\nString cur  = UserInfo.getDefaultCurrency();\nBoolean mc  = UserInfo.isMultiCurrencyOrganization();",
-          "body": "Read the user's time zone, locale and currency at run time instead of hard-coding them. The same code then serves a user in Tokyo and one in Berlin. `getLocale()` returns a code like `en_US`, and `getDefaultCurrency()` a code like `EUR`."
+          "code": "TimeZone tz = UserInfo.getTimeZone();\nString loc  = UserInfo.getLocale();          // en_US, de_DE\nString cur  = UserInfo.getDefaultCurrency(); // EUR\nDate wk = Date.today().toStartOfWeek();     // Sun (US), Mon (Germany)\nDate monday = Date.newInstance(1900, 1, 1); // a known Monday\nDate myMon = Date.today().addDays(-Math.mod(monday.daysBetween(Date.today()), 7));\nString ny = dt.format('HH:mm', 'America/New_York');",
+          "body": "Read the user's time zone, locale and currency at run time; never hard-code them. Some methods follow the **locale** by themselves: `toStartOfWeek()` gives Sunday for a US user and Monday for a German one. Need Monday for everyone? Count days from a known Monday with `Math.mod`, as in `myMon`. `format(pattern, timeZone)` shows a `Datetime` in any zone you name."
         },
         {
           "type": "code",
@@ -661,7 +771,7 @@
         {
           "type": "text",
           "title": "Multi-currency in code",
-          "body": "With **multi-currency** on, each record gets a `CurrencyIsoCode` field naming its currency. Rates live in `CurrencyType`. Dated rates live in `DatedConversionRate` (advanced currency management only). A new record takes its creator's currency. Aggregates with `GROUP BY` return the **corporate currency**. Multi-currency **can't be turned off**."
+          "body": "With **multi-currency** on, each record gets a `CurrencyIsoCode` field naming its currency. Rates live in `CurrencyType`. Dated rates come later in this world. A new record takes its creator's currency. Aggregates with `GROUP BY` return the **corporate currency**. Multi-currency **can't be turned off**."
         },
         {
           "type": "trap",
@@ -759,6 +869,94 @@
             "convertTimezone()"
           ],
           "say": "Turns a stored GMT time into the user's local time inside a SOQL date function. Use it to group records by local day or hour."
+        },
+        {
+          "term": "toStartOfWeek",
+          "match": [
+            "toStartOfWeek()"
+          ],
+          "say": "A Date method that returns the first day of that date's week. Which day that is depends on the running user's locale: Sunday in the US, Monday in most of Europe."
+        }
+      ]
+    },
+    {
+      "id": "fund-11",
+      "title": "Many Currencies, One Report",
+      "minutes": 4,
+      "objective": "Filter, sort, total and convert amounts correctly in multi-currency orgs, including dated exchange rates.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Lisbon sells in euros, Tokyo in yen, and Maya's books are in dollars, her **corporate currency**. With multi-currency on, every record keeps its own `CurrencyIsoCode`, and a new record takes its creator's currency unless you set one. One rate per currency lives in `CurrencyType`. SOQL can show amounts in each user's currency, but filters, sorting and totals follow their own rules."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like…",
+          "body": "Maya's office has an exchange board with one rate per currency, today's. Her accountant also keeps a ledger: the rate for each currency, by date range. With the ledger on, a deal closed in March is valued at March's rate, not today's. That ledger is **advanced currency management**, and only deals (opportunities) are valued from it."
+        },
+        {
+          "type": "code",
+          "title": "Filter and sort big deals",
+          "lang": "soql",
+          "code": "SELECT Name, convertCurrency(Amount) amt\nFROM Opportunity\nWHERE Amount > USD100000\nORDER BY Amount DESC",
+          "body": "`convertCurrency()` belongs in `SELECT` only. To filter, write an **ISO literal** like `USD100000`: each record's amount is compared with that sum in its own currency. `ORDER BY Amount` already sorts by converted values, like reports. Leave the code off, as in `Amount > 100000`, and raw numbers are compared, whatever the currency."
+        },
+        {
+          "type": "text",
+          "title": "Totals: GROUP BY and HAVING",
+          "body": "Aggregates like `SUM(Amount)` come back in the **corporate currency**, whoever runs the query, and `convertCurrency()` can't wrap them. `HAVING` compares those corporate amounts as plain numbers: `HAVING SUM(Amount) > 10000` works, but an ISO literal there like `USD10000` doesn't. Want totals in the user's currency? Convert the corporate total in Apex."
+        },
+        {
+          "type": "text",
+          "title": "Dated rates",
+          "body": "With **advanced currency management** on, opportunities, opportunity products and opportunity history use **dated rates**. `convertCurrency(Amount)` picks the rate for the opportunity's `CloseDate`. Other objects, your custom ones included, keep using the single rate in `CurrencyType`. Dated rates change **which** rate is used, never **where** `convertCurrency()` may go."
+        },
+        {
+          "type": "code",
+          "title": "Find the rate for a date",
+          "lang": "apex",
+          "code": "Date d = opp.CloseDate;\nDatedConversionRate r = [\n  SELECT ConversionRate\n  FROM DatedConversionRate\n  WHERE IsoCode = 'EUR'\n    AND StartDate <= :d\n    AND NextStartDate > :d\n  LIMIT 1];",
+          "body": "Each `DatedConversionRate` row covers a date range: from `StartDate` up to the day before `NextStartDate` (read-only). `ConversionRate` is against the corporate currency. The object exists only when advanced currency management is on."
+        },
+        {
+          "type": "trap",
+          "body": "A record you insert takes the **running user's** currency, not its parent's. Copy a JPY deal's `Amount` into a new record and it may be saved as EUR holding a yen number. Set `CurrencyIsoCode` from the source record too. Salesforce never converts a number you assign."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**Show converted, filter with a code, sort as is, total in corporate.** Dated rates are for deals only."
+        }
+      ],
+      "check": [
+        "fund-x27",
+        "fund-x28",
+        "fund-x29"
+      ],
+      "terms": [
+        {
+          "term": "ISO literal",
+          "match": [
+            "ISO code"
+          ],
+          "say": "An amount written with its currency code in SOQL, like USD100000. Each record is compared with that amount in its own currency."
+        },
+        {
+          "term": "advanced currency management",
+          "say": "A multi-currency option that keeps exchange rates by date range. Opportunities then convert at the rate for their close date."
+        },
+        {
+          "term": "dated rates",
+          "say": "Exchange rates that hold for a date range, stored in DatedConversionRate. Only opportunities, their products and their history use them."
+        },
+        {
+          "term": "DatedConversionRate",
+          "say": "The object holding dated exchange rates: currency, rate, StartDate and NextStartDate. It exists only with advanced currency management on."
+        },
+        {
+          "term": "CurrencyType",
+          "say": "The object holding one exchange rate per active currency, against the corporate currency. Everything without dated rates converts with it."
         }
       ]
     },
@@ -1269,7 +1467,7 @@
           "type": "list",
           "title": "Good to know",
           "items": [
-            "If the transaction fails, its cache writes roll back too",
+            "If the whole request fails, every cache write it made rolls back too",
             "A full partition is **evicted** oldest-used first: the least recently used keys go",
             "One cached item can be at most **100 KB**. Cache a few bigger items, not many tiny ones",
             "Call `get()` and check for `null`. Calling `contains()` first wastes a trip"
@@ -1418,7 +1616,7 @@
     {
       "id": "fund-f11",
       "front": "What happens to shares when a record's owner changes?",
-      "back": "Manual shares are deleted. Shares with a custom Apex sharing reason (custom objects only) survive."
+      "back": "Manual shares are deleted. Shares with your own Apex sharing reason survive. A second Manual share for the same user just upgrades the old row."
     },
     {
       "id": "fund-f12",
@@ -1519,6 +1717,66 @@
       "id": "fund-f31",
       "front": "What happens with a cache key that has no partition, and no default partition exists?",
       "back": "It throws `Cache.Org.OrgCacheException`. Use a full key like `local.Partition.key`, or call `getPartition()` first."
+    },
+    {
+      "id": "fund-f32",
+      "front": "How does a hierarchy custom setting's getInstance() fill blank fields?",
+      "back": "From the lowest level that sets them: user, then profile, then org. With no user record it returns a new object with Id null and the merged values."
+    },
+    {
+      "id": "fund-f33",
+      "front": "What does getValues(profileId) return on a hierarchy custom setting?",
+      "back": "Only that profile's record. It never merges higher levels, so any field blank there comes back null."
+    },
+    {
+      "id": "fund-f34",
+      "front": "A test needs a different org-level value of a hierarchy setting already inserted in @TestSetup. What do you do?",
+      "back": "Update the record from getOrgDefaults(). There is one record per SetupOwnerId, so a second insert throws DUPLICATE_VALUE (API 42.0+)."
+    },
+    {
+      "id": "fund-f35",
+      "front": "How do you test code that reads custom metadata without depending on live values?",
+      "back": "Read it through a selector the test can feed, and build records in memory with JSON.deserialize. DML can't insert custom metadata."
+    },
+    {
+      "id": "fund-f36",
+      "front": "How does a formula read custom metadata and a hierarchy custom setting?",
+      "back": "$CustomMetadata.Type__mdt.Record.Field__c and $Setup.Setting__c.Field__c. List custom settings aren't available in formulas."
+    },
+    {
+      "id": "fund-f37",
+      "front": "What are AccountShare's key fields?",
+      "back": "AccountId (the record), UserOrGroupId (a user, public group or role group), and AccountAccessLevel (Read or Edit), plus OpportunityAccessLevel and CaseAccessLevel. Not ParentId and AccessLevel."
+    },
+    {
+      "id": "fund-f38",
+      "front": "What error do you get when a share grants no more than the OWD?",
+      "back": "FIELD_FILTER_VALIDATION_EXCEPTION, for example a Read share on a Public Read Only object."
+    },
+    {
+      "id": "fund-f39",
+      "front": "How do you get the blocked field names when user-mode DML fails?",
+      "back": "insert as user throws a DmlException: call getDmlFieldNames(i). With Database methods and AccessLevel.USER_MODE, call getFields() on each SaveResult error."
+    },
+    {
+      "id": "fund-f40",
+      "front": "Does toStartOfWeek() always return a Sunday?",
+      "back": "No. It follows the running user's locale: Sunday in the US, Monday in most European locales."
+    },
+    {
+      "id": "fund-f41",
+      "front": "How do you filter and sort a currency field in a multi-currency org?",
+      "back": "Filter with an ISO literal like Amount > USD100000. ORDER BY Amount already sorts by converted value. convertCurrency() isn't allowed in WHERE or ORDER BY."
+    },
+    {
+      "id": "fund-f42",
+      "front": "Which rate does convertCurrency(Amount) use with advanced currency management?",
+      "back": "On opportunities, the dated rate for the CloseDate. Custom objects still use the single CurrencyType rate. Find a date's rate in DatedConversionRate with StartDate and NextStartDate."
+    },
+    {
+      "id": "fund-f43",
+      "front": "Do Platform Cache writes survive a failed request?",
+      "back": "No. If the whole request fails, all its cache operations roll back too."
     }
   ],
   "questions": [
@@ -1833,7 +2091,7 @@
     },
     {
       "id": "fund-q14",
-      "lesson": "fund-4",
+      "lesson": "fund-10",
       "difficulty": 2,
       "q": "A test method fails because `Integration_Config__c.getOrgDefaults()` returns no endpoint value. The same code works in the sandbox, where a value is set. `Integration_Config__c` is a hierarchy custom setting. What is the cause?",
       "options": [
@@ -2947,7 +3205,7 @@
     },
     {
       "id": "fund-x17",
-      "lesson": "fund-4",
+      "lesson": "fund-10",
       "difficulty": 3,
       "pack": "hard",
       "q": "`Pricing__c` is a hierarchy custom setting. `Max_Discount__c` is a Number field with 0 decimal places. Org default: `Max_Discount__c = 10`, `Region_Email__c = ops@example.com`. Sales Manager profile: `Max_Discount__c = 20`, `Region_Email__c` blank. There is no user-level record. Dana, a Sales Manager, runs this code. What does it print?",
@@ -2973,7 +3231,7 @@
     },
     {
       "id": "fund-x18",
-      "lesson": "fund-4",
+      "lesson": "fund-10",
       "difficulty": 3,
       "pack": "hard",
       "q": "`Integration_Config__c` is a hierarchy custom setting. The test class is saved at API version 62.0. One test needs a different endpoint, so it inserts its own org-level record. What happens when `usesBackupEndpoint` runs?",
@@ -3052,7 +3310,7 @@
     },
     {
       "id": "fund-x21",
-      "lesson": "fund-4",
+      "lesson": "fund-10",
       "difficulty": 2,
       "pack": "hard",
       "q": "An admin wants an Opportunity validation rule to block discounts above a configured maximum, with no Apex. Which two kinds of configuration can the validation rule reference directly? (Choose 2)",
@@ -3079,7 +3337,7 @@
     },
     {
       "id": "fund-x22",
-      "lesson": "fund-4",
+      "lesson": "fund-10",
       "difficulty": 3,
       "pack": "hard",
       "q": "A pricing test asserts on a live custom metadata value. After an admin changes the Gold tier to 12 in production, the next deployment fails on this test. What is the best fix?",
@@ -3209,7 +3467,7 @@
     },
     {
       "id": "fund-x27",
-      "lesson": "fund-5",
+      "lesson": "fund-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "A multi-currency org's sales director (currency USD) wants a list of big deals ranked by amount in her currency. The query below returns an error. Which two changes make it valid and keep the meaning? (Choose 2)",
@@ -3238,7 +3496,7 @@
     },
     {
       "id": "fund-x28",
-      "lesson": "fund-5",
+      "lesson": "fund-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "In a multi-currency org the corporate currency is USD. A German sales manager whose personal currency is EUR opens a page that runs the query below. Some opportunities are in JPY and some in GBP. What currency are the total values in?",
@@ -3264,7 +3522,7 @@
     },
     {
       "id": "fund-x29",
-      "lesson": "fund-5",
+      "lesson": "fund-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "A multi-currency org has enabled advanced currency management (dated exchange rates). Finance also tracks `Commission__c`, a custom object with a currency field. Which two statements are true? (Choose 2)",
@@ -3291,7 +3549,7 @@
     },
     {
       "id": "fund-x30",
-      "lesson": "fund-5",
+      "lesson": "fund-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "In a multi-currency org, an after-update Opportunity trigger (API version 62.0) creates a commission record when a deal closes. Finance reports that a JPY deal created a commission that looks 160 times too large in EUR. The trigger ran as an operations user whose personal currency is EUR. What is the cause and fix?",

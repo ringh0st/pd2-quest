@@ -20,16 +20,15 @@ export function MapExtras({ open, rewards }) {
   return (
     <nav className="map-extras" aria-label="Notebook and rewards">
       {open > 0 && (
-        <a className="map-tile" href="#/notebook" onClick={() => sfx.tap()} aria-label={`Notebook, ${open} saved`}>
-          <Icon name="notebook" size="1.5em" />
-          <span aria-hidden="true">Notebook</span>
-          <span className="map-tile-n" aria-hidden="true">{open}</span>
+        <a className="map-tile" href="#/notebook" onClick={() => sfx.tap()} aria-label={`Notebook: ${open} ${open === 1 ? 'thing' : 'things'} to learn`}>
+          <span className="map-tile-ball"><Icon name="notebook" size="1.6em" /><span className="map-tile-n" aria-hidden="true">{open > 99 ? '99+' : open}</span></span>
+          <span className="map-tile-label" aria-hidden="true">Notebook</span>
         </a>
       )}
       {rewards > 0 && (
         <button type="button" className="map-tile reward" onClick={() => { sfx.tap(); setQuests(true); }} aria-haspopup="dialog" aria-label={`Reward ready: ${rewards} quest${rewards === 1 ? '' : 's'} to claim`}>
-          <Icon name="gift" size="1.5em" />
-          <span aria-hidden="true">Reward</span>
+          <span className="map-tile-ball"><Icon name="gift" size="1.6em" /></span>
+          <span className="map-tile-label" aria-hidden="true">Reward</span>
         </button>
       )}
       <QuestsSheet open={quests} onClose={() => setQuests(false)} />

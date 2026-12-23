@@ -273,14 +273,14 @@ export function Lesson({ id, startCard }) {
           {shownTerm ? (
             <motion.div key={term} className="term-box" initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
               <div className="term-head">
-                <Icon name="idea" className="ic-gold" />
-                <strong className="grow">{shownTerm.term}</strong>
+                <span className="term-label grow">Key term</span>
                 <SaveButton entry={termEntry(lesson.id, shownTerm)} what={`“${shownTerm.term}”`} />
                 <SpeakButton label={`Read “${shownTerm.term}” aloud`} text={termSpeech(shownTerm)} />
                 <FeedbackButton kind="term" where={{ id: lesson.id, card: ci, term: shownTerm.term }} label={`Report a problem with the meaning of “${shownTerm.term}”`} />
                 <AdminEditButton kind="term" id={lesson.id} card={term} />
                 <button type="button" className="icon-btn" onClick={() => setTerm(null)} aria-label="Close the meaning"><Icon name="close" /></button>
               </div>
+              <p className="term-word"><span className="term-sample">{shownTerm.term}</span></p>
               <p>{shownTerm.say}</p>
             </motion.div>
           ) : claims.size > 0 ? (

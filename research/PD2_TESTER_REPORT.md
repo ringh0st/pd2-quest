@@ -100,3 +100,34 @@ The question-by-question answers and the testers' notes are in the session scrat
 - **ui:** x3, x9, x11, x19, x36, x43, q42, x51, x52, q45, x54, x58–x61, x64, x65, x68, x71, q50, x73, x75, x78, x81–x83, q53
 - **test:** x2, x3, x4, x8, x22, x29, x32, x35, x44, x45, q44, x47, x52, x60, x62–x65, q53, x69, x70, q55, x72, q57
 - **perf:** x4, x16, x17
+
+## Gap fill and re-test (same day, version 2.41.0)
+
+- **What was added:** 23 new lessons (49 → 72 in the PD2 course), 107 flashcards (183 → 290) and 11 questions (602 → 613).
+  - **Fundamentals:** fund-10 Hierarchy Settings Up Close; fund-11 Many Currencies, One Report.
+  - **Automation:** auto-13 Trigger Edge Cases; auto-14 Advanced SOQL: Joins & Aggregates; auto-15 SOQL Keywords: Locks, Types & Places; auto-16 Dynamic Apex & SOSL; auto-17 Callout Payloads & Multi-Endpoint Mocks; auto-18 Apex REST in Practice.
+  - **User Interface:**
+    - ui-11 Inside a component
+    - ui-12 More LDS
+    - ui-13 Fast components
+    - ui-14 Layouts & dialogs
+    - ui-15 Aura extras & navigation
+    - ui-16 Visualforce wizards, uploads & static resources
+    - ui-17 Security beyond XSS
+  - **Testing:**
+    - test-10 Test Data Gotchas
+    - test-11 TestVisible, Limits, Batch Errors
+    - test-12 Jest Beyond Wires
+    - test-13 Debug Logs: Limits and Gotchas
+    - test-14 CLI and DevOps Details
+  - **Performance:** perf-10 Count Every Query, Save and Row; perf-11 Reuse Code Without Copying; perf-12 Continuations, Start to Finish.
+- **Facts checked against developer.salesforce.com:**
+  - Heap is **10 MB sync / 25 MB async**, per the current Execution Governors and Limits page.
+  - Callouts: 120 s in total, 10 s by default for each one.
+  - Platform event triggers: DML done before an uncaught exception is committed; only `EventBus.RetryableException` rolls it back.
+  - Apex sharing reasons now also work on standard objects.
+  - Not verified online (pages need a browser): Replay Debugger limits, Composite limits (25 subrequests, 200 records), outbound message retries (24 h), and Support turning on Defer Sharing Calculations.
+- **Re-test:** a fresh learner studied only the new material and answered all 99 untaught questions plus the 11 new ones.
+  - Result: **110 of 110 taught, 110 of 110 right.**
+  - Five thin spots they noticed were then tightened: ROLLUP subtotals, `@JsonAccess` outside the namespace, the cacheable Continuation rule, Monday for every locale, and two flashcards.
+- **New estimate:** every question in the app is now taught by a lesson. A PD1 graduate who studies all of it should land in the mid-90s, above the 90% goal.

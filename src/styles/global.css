@@ -1310,12 +1310,13 @@ html { background: var(--surface); }
 .term-sample { text-decoration: underline dashed color-mix(in srgb, var(--primary) 75%, var(--text)); text-decoration-thickness: 2px; text-underline-offset: 4px; border-radius: 4px; background: color-mix(in srgb, var(--gold) 26%, transparent); padding: 0 2px; font-weight: 700; color: var(--text); }
 .term-panel { display: grid; grid-template-columns: minmax(0, 1fr); }
 .term-hint { text-align: center; margin: 0; }
-.term-box {
-  background: var(--surface); border-radius: 18px; padding: 12px 14px 14px;
-  box-shadow: var(--shadow-1); border-left: 5px solid var(--gold);
-}
+/* The meaning of a tapped word: no side stripe; the term wears the same highlight as the word in the card,
+   so the eye links the two at once. */
+.term-box { background: var(--surface); border: 1px solid var(--hairline); border-radius: 18px; padding: 10px 14px 14px; box-shadow: var(--shadow-1); }
 .term-box p { margin: 6px 0 0; }
-.term-head { display: flex; align-items: center; gap: 8px; font-size: calc(17px * var(--text-scale)); }
+.term-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.term-label { font-size: calc(13px * var(--text-scale)); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.term-box .term-word { margin-top: 4px; font-size: calc(19px * var(--text-scale)); line-height: 1.5; overflow-wrap: anywhere; }
 .term-head .icon-btn { width: 40px; height: 40px; min-height: 40px; }
 /* ===== study screens read 1px bigger (lessons, questions, explanations, cards, exam review) =====
    Tokens are re-set here so everything inside follows; font-size is re-set too, because plain text
@@ -1836,16 +1837,26 @@ body:has(.app.with-nav) .review-bar.above-nav { margin-left: 0; }
 .map-with-extras { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 4px; align-items: start; }
 .map-extras { position: sticky; top: 12px; z-index: 5; display: grid; gap: 10px; margin-top: 12px; }
 .map-tile {
-  --face: var(--surface); --deep: var(--hairline); --label: var(--text);
-  display: grid; justify-items: center; gap: 2px; padding: 8px 2px 6px; border-radius: 16px;
-  border: 2px solid var(--deep); background: var(--face); color: var(--label); box-shadow: 0 4px 0 var(--deep);
-  font: inherit; font-size: calc(12px * var(--text-scale)); font-weight: 800; line-height: 1.1; text-align: center; text-decoration: none; cursor: pointer;
+  --face: var(--surface); --deep: var(--surface-3); --ink: var(--primary);
+  display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--text);
+  font: inherit; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.map-tile svg { color: var(--primary); }
-.map-tile-n { font-size: calc(14px * var(--text-scale)); }
-.map-tile.reward { --face: var(--gold); --deep: var(--gold-ledge); --label: var(--on-gold); }
-.map-tile.reward svg { color: currentColor; }
-.map-tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--deep); }
+/* A round button in the same raised style as the level circles; the count is a small badge on its corner. */
+.map-tile-ball {
+  position: relative; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--face); color: var(--ink); border: 2px solid var(--deep); box-shadow: 0 4px 0 var(--deep);
+  transition: transform var(--dur-quick) var(--ease-bounce);
+}
+.map-tile-n {
+  position: absolute; top: -6px; right: -8px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px;
+  display: grid; place-items: center; background: var(--gold); color: var(--on-gold); border: 2px solid var(--surface);
+  font-size: calc(12px * var(--text-scale)); font-weight: 800; line-height: 1;
+}
+.map-tile-label { font-size: calc(12px * var(--text-scale)); font-weight: 800; line-height: 1.1; }
+.map-tile.reward { --face: var(--gold); --deep: var(--gold-ledge); --ink: var(--on-gold); }
+.map-tile:active .map-tile-ball { transform: translateY(3px); box-shadow: 0 1px 0 var(--deep); }
+.map-tile:focus-visible { outline: none; }
+.map-tile:focus-visible .map-tile-ball { outline: 3px solid var(--focus, var(--primary)); outline-offset: 3px; }
 
 /* Try it cards: one small hands-on task per lesson (engine/tryIt.js), dashed gold so it reads as "your turn" */
 .lesson-card.is-try { border: 2.5px dashed color-mix(in srgb, var(--gold-ledge) 70%, transparent); background: color-mix(in srgb, var(--gold) 9%, var(--surface)); }
@@ -1873,3 +1884,9 @@ body:has(.app.with-nav) .review-bar.above-nav { margin-left: 0; }
 .try-options .btn:disabled { opacity: 1; }
 .try-options .try-right { border-color: var(--primary); background: var(--primary-soft); }
 .try-options .try-wrong { opacity: 0.6 !important; }
+
+/* Settings → Study profile: the study-style quiz, always one tap away */
+.style-quiz-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-m, 14px); background: color-mix(in srgb, var(--gold) 14%, var(--surface)); border: 1px solid var(--hairline); color: var(--text); text-decoration: none; min-height: 56px; }
+.style-quiz-row .grow { display: grid; gap: 2px; min-width: 0; }
+.style-quiz-row:hover { background: color-mix(in srgb, var(--gold) 22%, var(--surface)); }
+.style-quiz-row:focus-visible { outline: 3px solid var(--focus, var(--primary)); outline-offset: 2px; }

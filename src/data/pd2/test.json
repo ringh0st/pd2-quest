@@ -116,6 +116,111 @@
       ]
     },
     {
+      "id": "test-10",
+      "title": "Test Data Gotchas",
+      "minutes": 4,
+      "objective": "Avoid the test data traps: price books, custom metadata, SeeAllData on one method, failing setup methods, usernames and row order.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Lesson 1 taught the big rule: a test sees only the data it makes. This lesson covers the edge cases around it. Some things are always visible, some never are, and a few rules about `@TestSetup` and `SeeAllData` surprise people."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a hotel room",
+          "body": "A test is a hotel room. The furniture is there when you arrive: that's metadata, like **custom metadata** records. Your own things aren't: that's data, like **custom setting** records, so you bring them. The safe (the **standard price book**) stays locked, but the front desk gives you its number."
+        },
+        {
+          "type": "code",
+          "title": "Price books in tests",
+          "lang": "apex",
+          "code": "Id stdId = Test.getStandardPricebookId();\ninsert new PricebookEntry(Pricebook2Id = stdId,\n    Product2Id = prod.Id, UnitPrice = 100, IsActive = true);\ninsert new PricebookEntry(Pricebook2Id = myBook.Id,\n    Product2Id = prod.Id, UnitPrice = 90, IsActive = true);",
+          "body": "Tests can't query the standard price book, but `Test.getStandardPricebookId()` returns its Id with no `SeeAllData`. A product needs a standard price before any custom price. Skip it and the custom `PricebookEntry` insert fails with `STANDARD_PRICE_NOT_DEFINED`. So insert the standard entry first, then the custom one."
+        },
+        {
+          "type": "list",
+          "title": "Visible in a test, or not?",
+          "items": [
+            "Visible: custom metadata (`__mdt`) records, because they are metadata. You can read them, but you can't `insert` them",
+            "Visible: setup objects like `User`, `Profile`, `RecordType`, `ApexClass`, `CronTrigger`",
+            "Hidden: custom setting records, because they are data. Insert the ones your code needs",
+            "Hidden: standard and custom object records, unless the test makes them"
+          ]
+        },
+        {
+          "type": "text",
+          "title": "`SeeAllData` on one method",
+          "body": "`SeeAllData=true` can sit on the class or on one method, and it only **opens** access. A method set to `true` overrides a class set to false. But **`SeeAllData=false`** on a method is **ignored** when its class says `true`. That method still sees all org data, plus what it inserts."
+        },
+        {
+          "type": "text",
+          "title": "When `@TestSetup` fails",
+          "body": "`@TestSetup` is all or nothing. If it throws, or an assert in it fails, the **whole class fails** and no test method runs. Code the setup method calls gets **no code coverage** from that call. So build data in setup, and call the code you're testing from the test methods."
+        },
+        {
+          "type": "text",
+          "title": "Usernames and row order",
+          "body": "A `Username` must be **unique across every Salesforce org**, not just yours. The check runs even though test inserts roll back, so a fixed name can fail with `DUPLICATE_USERNAME`. Add a timestamp or the org Id to it. Also, SOQL returns rows in **no fixed order** without `ORDER BY`. A test that reads row 0 needs one."
+        },
+        {
+          "type": "trap",
+          "body": "Exam trap: \"query the standard price book with `IsStandard = true`\" or \"insert a `Pricebook2` with `IsStandard = true`\". The query finds no rows, and you can't create a standard price book. Use `Test.getStandardPricebookId()`. One catch: it isn't allowed in an `IsParallel=true` test."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "\"**Metadata comes along, data stays home.**\" Custom metadata is there; custom settings you insert. And `SeeAllData` is a one-way door: a method can open it, never close it."
+        }
+      ],
+      "terms": [
+        {
+          "term": "custom metadata",
+          "say": "Records of a custom metadata type (API names end in __mdt). They are metadata, so tests can read them without creating them."
+        },
+        {
+          "term": "custom setting",
+          "match": [
+            "custom settings"
+          ],
+          "say": "Settings stored as data records. Tests can't see the org's values, so a test inserts the ones it needs."
+        },
+        {
+          "term": "standard price book",
+          "say": "The one built-in price book every product needs a price in before it can go in any other price book."
+        },
+        {
+          "term": "Test.getStandardPricebookId()",
+          "say": "Returns the Id of the standard price book inside a test, with no SeeAllData, so the test can add standard prices."
+        },
+        {
+          "term": "STANDARD_PRICE_NOT_DEFINED",
+          "say": "The error when you add a custom price for a product that has no standard price yet."
+        },
+        {
+          "term": "SeeAllData=false",
+          "say": "On a method, asks to hide org data. Ignored when the class has SeeAllData=true."
+        },
+        {
+          "term": "code coverage",
+          "say": "The share of your code lines that tests ran. Code called from a test setup method gets none from that call."
+        },
+        {
+          "term": "DUPLICATE_USERNAME",
+          "say": "The error when a new User's username is already taken in any Salesforce org, even if the insert would roll back."
+        },
+        {
+          "term": "ORDER BY",
+          "say": "The SOQL clause that sorts rows. Without it, rows come back in no fixed order."
+        }
+      ],
+      "check": [
+        "test-x4",
+        "test-x44",
+        "test-x45"
+      ]
+    },
+    {
       "id": "test-2",
       "title": "startTest, stopTest, Async Magic",
       "minutes": 4,
@@ -140,7 +245,7 @@
           "items": [
             "Code between them gets a **fresh set of governor limits**",
             "Async work queued between them (future, queueable, batch, scheduled) runs synchronously at `stopTest()`",
-            "After `stopTest()`, the limits from before `startTest()` come back",
+            "After `stopTest()`, you're back on the counter from before `startTest()`; what ran inside the block isn't added to it",
             "Only **one** `startTest`/`stopTest` pair per test method"
           ]
         },
@@ -278,7 +383,7 @@
           "title": "More `runAs` facts",
           "items": [
             "Works only in test methods",
-            "Inserts a User you built but didn't insert yet",
+            "Got a User you built but didn't insert? `runAs` inserts it for you, then runs the block as that user",
             "Ignores user license limits",
             "**Each call counts** against the 150 DML statement limit"
           ]
@@ -366,6 +471,112 @@
       ]
     },
     {
+      "id": "test-11",
+      "title": "TestVisible, Limits, Batch Errors",
+      "minutes": 4,
+      "objective": "Reach private code from tests, count limits around startTest and stopTest, test batch error events and Apex REST services, and know what @SuppressWarnings does.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Some tests need more than data. They must reach a `private` member, count governor limits exactly, catch an error a batch job throws, or call a REST service with no real request. Each has one exact rule, and the tricky questions turn on it."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a backstage pass",
+          "body": "`@TestVisible` is a backstage pass. With it, test code walks behind the curtain and touches `private` things. Everyone else still sees a closed curtain. The pass works only for tests, never for normal code."
+        },
+        {
+          "type": "code",
+          "title": "`@TestVisible`",
+          "lang": "apex",
+          "code": "public class OrderService {\n  @TestVisible private static Integer retryLimit = 3;\n  @TestVisible private static String buildPayload() { return '{}'; }\n}\n// in a test:\nOrderService.retryLimit = 1;\nString body = OrderService.buildPayload();",
+          "body": "Put `@TestVisible` on a `private` or `protected` field, method or inner class. Test code can then read, set and call it. Normal code still sees it as private, so nothing opens up for the rest of the org. No need to make members `public` just for tests."
+        },
+        {
+          "type": "code",
+          "title": "Counting limits around the block",
+          "lang": "apex",
+          "code": "for (Integer i = 0; i < 3; i++) {\n  List<Account> rows = [SELECT Id FROM Account LIMIT 1];\n}\nTest.startTest();\nList<Contact> cons = [SELECT Id FROM Contact LIMIT 1];\nInteger inside = Limits.getQueries(); // 1\nTest.stopTest();\nInteger after = Limits.getQueries();  // 3",
+          "body": "`startTest()` **adds** a fresh limits context; it doesn't wipe the old one. After `stopTest()` you're back on the old counter, and what ran inside the block isn't added to it. Here: 3 queries, then 1 inside, so `inside` is 1 and `after` is 3. With 98 queries before, the block gets a full 100, and only 2 remain after it."
+        },
+        {
+          "type": "code",
+          "title": "Batch errors as events",
+          "lang": "apex",
+          "code": "try {\n  Test.startTest();\n  Database.executeBatch(new SyncBatch());\n  Test.stopTest();\n} catch (Exception e) {\n  // the batch failure lands here\n}\nTest.getEventBus().deliver(); // runs the error event trigger\nAssert.areEqual(1, [SELECT COUNT() FROM Error_Log__c]);",
+          "body": "A batch that implements `Database.RaisesPlatformEvents` publishes a `BatchApexErrorEvent` when `start`, `execute` or `finish` throws. In a test, that exception is passed up to the test at `stopTest()`, so wrap the block in `try`/`catch`. The event waits on the test event bus: call `Test.getEventBus().deliver()` after the block, then assert."
+        },
+        {
+          "type": "code",
+          "title": "Testing an Apex REST service",
+          "lang": "apex",
+          "code": "RestRequest req = new RestRequest();\nreq.requestURI = '/services/apexrest/zones/US';\nreq.httpMethod = 'GET';\nreq.addHeader('CountryCode', 'US');\nRestContext.request = req;\nRestContext.response = new RestResponse();\nString zone = ZoneService.getZone();\nAssert.areEqual('Zone A', zone);",
+          "body": "No real HTTP request reaches a test, so build one. Create a `RestRequest`, set its `requestURI`, `httpMethod`, headers or params, and assign it to `RestContext.request`. Give `RestContext.response` a new `RestResponse`. Then call the `@HttpGet` or `@HttpPost` method directly and assert on what it returns or the status code it set."
+        },
+        {
+          "type": "text",
+          "title": "`@SuppressWarnings`",
+          "body": "The `@SuppressWarnings` annotation, as in `@SuppressWarnings('PMD.CognitiveComplexity')`, does **nothing** in Apex itself. It only tells outside code-scan tools, such as PMD in Salesforce Code Analyzer, to skip that rule for the class or method. It never hides compile errors, debug output, test failures or coverage rules."
+        },
+        {
+          "type": "trap",
+          "body": "Exam trap: \"`@TestVisible` makes the member visible to other classes in the org.\" No: only test code gets the extra access. Another: \"the batch failed, so the error event trigger can't run in tests.\" It does run, but only after you catch the exception and call `deliver()`."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**Backstage pass** for private members. **Stop restores the old count.** Batch failure: **catch, deliver, assert.** REST service: **build the request yourself.**"
+        }
+      ],
+      "terms": [
+        {
+          "term": "@TestVisible",
+          "say": "An annotation that lets test code reach a private or protected member. Normal code still sees it as private."
+        },
+        {
+          "term": "limits context",
+          "say": "A set of governor limit counters. startTest adds a fresh one; stopTest goes back to the one from before."
+        },
+        {
+          "term": "Database.RaisesPlatformEvents",
+          "say": "An interface a batch class adds so that its unhandled errors publish a BatchApexErrorEvent."
+        },
+        {
+          "term": "BatchApexErrorEvent",
+          "say": "A platform event fired when a batch job's start, execute or finish method throws. It holds the exception and the record Ids in scope."
+        },
+        {
+          "term": "Test.getEventBus().deliver()",
+          "say": "Delivers the platform events waiting on the test event bus right now, so their triggers run before you assert."
+        },
+        {
+          "term": "RestRequest",
+          "say": "The object that holds an incoming REST request: URI, method, headers, params and body. In tests you build one yourself."
+        },
+        {
+          "term": "RestContext",
+          "match": [
+            "RestContext.request"
+          ],
+          "say": "Holds the current REST request and response. A test sets RestContext.request and RestContext.response before calling the service."
+        },
+        {
+          "term": "@SuppressWarnings",
+          "say": "An annotation that does nothing in Apex. Code-scan tools like PMD read it and skip the named rule."
+        },
+        {
+          "term": "Salesforce Code Analyzer",
+          "say": "A tool that scans your code for problems using engines like PMD, run from the CLI or VS Code."
+        }
+      ],
+      "check": [
+        "test-x52",
+        "test-x9",
+        "test-x8"
+      ]
+    },
+    {
       "id": "test-4",
       "title": "Fake the Internet: Callout Mocks",
       "minutes": 4,
@@ -410,7 +621,7 @@
           "title": "SOAP (WSDL2Apex)",
           "lang": "apex",
           "code": "global class CalcMock implements WebServiceMock {\n  global void doInvoke(Object stub, Object request,\n      Map<String, Object> response, String endpoint,\n      String soapAction, String requestName, String responseNS,\n      String responseName, String responseType) {\n    CalcService.AddResponse_element r = new CalcService.AddResponse_element();\n    r.AddResult = 42;\n    response.put('response_x', r);\n  }\n}\n// Test.setMock(WebServiceMock.class, new CalcMock());",
-          "body": "**WSDL2Apex** (a tool that turns a WSDL file into Apex) makes SOAP classes. Those don't use `HttpCalloutMock`. Mock them with `WebServiceMock`: `doInvoke` returns nothing and puts the reply in the map under `response_x`. Register it with `Test.setMock(WebServiceMock.class, ...)`."
+          "body": "**WSDL2Apex** (a tool that turns a WSDL file into Apex) makes SOAP classes. Those don't use `HttpCalloutMock`. Mock them with `WebServiceMock`: `doInvoke` returns nothing and puts the reply in the map under `response_x`. Register it with `Test.setMock(WebServiceMock.class, ...)`. The mock class can be `public` and `@IsTest`. This example is `global` only to match the generated code."
         },
         {
           "type": "list",
@@ -536,7 +747,7 @@
             "Properties (getters/setters)",
             "Triggers, inner classes, system types",
             "Batchable classes, classes with only private constructors",
-            "Classes outside the namespace of the `createStub()` call",
+            "Classes outside the namespace of the `createStub()` call (the `StubProvider` itself can live in any namespace)",
             "Iterators as return or parameter types"
           ]
         },
@@ -741,6 +952,115 @@
       ]
     },
     {
+      "id": "test-12",
+      "title": "Jest Beyond Wires",
+      "minutes": 4,
+      "objective": "Test what an LWC sends out in Jest: custom events, toasts, Lightning Message Service messages and navigation; debug Aura with the Lightning Inspector.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Lesson 6 fed data into a component. Now check what it sends out: events, toasts, messages and page changes. In Jest none of these really happen. No toast pops up and no page opens. So you catch the event, or check a mock, and assert on what the component asked for."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a mail room",
+          "body": "Your component writes letters, but in Jest the post office is fake. You don't wait for a letter to arrive. You open the outbox and read it: who it was for and what it said. Each kind of message has its own outbox."
+        },
+        {
+          "type": "code",
+          "title": "Custom events: the exact name",
+          "lang": "js",
+          "code": "const handler = jest.fn();\nel.addEventListener('select', handler);\nel.shadowRoot.querySelector('a').click();\nexpect(handler).toHaveBeenCalled();\nexpect(handler.mock.calls[0][0].detail).toBe('003XX');",
+          "body": "Listen with the event's exact name. If the component dispatches a `CustomEvent` called 'select', pass 'select' to `addEventListener`. The `on` prefix (`onselect`) belongs only in a parent's HTML template. A listener on the element itself needs no `bubbles` or `composed`."
+        },
+        {
+          "type": "code",
+          "title": "Toasts",
+          "lang": "js",
+          "code": "const toastHandler = jest.fn();\nel.addEventListener('lightning__showtoast', toastHandler);\n// ...make the save fail, then await\nexpect(toastHandler.mock.calls[0][0].detail.variant).toBe('error');",
+          "body": "`ShowToastEvent` is just an event named `lightning__showtoast`. Jest draws no toast. Listen for that name on the component, cause the failure, wait a tick, then check `event.detail` for the title, message and variant."
+        },
+        {
+          "type": "code",
+          "title": "Lightning Message Service",
+          "lang": "js",
+          "code": "import { publish } from 'lightning/messageService';\nimport FILTER from '@salesforce/messageChannel/Filter__c';\n// after picking a region:\nexpect(publish).toHaveBeenCalledWith(\n  undefined, FILTER, { region: 'EMEA' });",
+          "body": "For Lightning Message Service, `@salesforce/sfdx-lwc-jest` swaps `lightning/messageService` for a stub. Its `publish` and `subscribe` are `jest.fn()` mocks, and no message bus runs. Import `publish` in the test, cause the action, then assert on the call: the context, the channel and the payload."
+        },
+        {
+          "type": "code",
+          "title": "Navigation",
+          "lang": "js",
+          "code": "// lightning/navigation is mapped to a mock in jest.config.js\nimport { getNavigateCalledWith } from 'lightning/navigation';\nel.shadowRoot.querySelector('lightning-button').click();\nconst ref = getNavigateCalledWith();\nexpect(ref.type).toBe('standard__recordPage');\nexpect(ref.attributes.recordId).toBe('500XX');",
+          "body": "A component using `NavigationMixin` calls `Navigate`, which can't go anywhere in Jest. The usual pattern mocks `lightning/navigation` so `Navigate` saves the **page reference** it gets. The test clicks, reads that saved reference, and checks its `type`, `recordId` and `actionName`."
+        },
+        {
+          "type": "list",
+          "title": "Debugging Aura",
+          "items": [
+            "**Lightning Inspector**: a Chrome extension for Aura components, with no code changes",
+            "Its Component Tree shows the components and their attributes",
+            "Its Event Log shows which component fired an event and which ones handled it",
+            "Its Actions and Performance tabs show server calls and slow components",
+            "Turn on Debug Mode for your user first, so the JavaScript is readable"
+          ]
+        },
+        {
+          "type": "trap",
+          "body": "Exam trap: \"look for a `lightning-toast` in the page\", \"watch `window.location`\" or \"add a second component that subscribes\". In Jest nothing is drawn or delivered for real, so none of these work. Catch the event, or assert on the mocked function. And never listen for `onselect`: the event name has no `on`."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "\"**Read the outbox.**\" Events: listen by exact name. Toasts: `lightning__showtoast`. Messages: `publish` is a mock. Navigation: the mock keeps the page reference."
+        }
+      ],
+      "terms": [
+        {
+          "term": "CustomEvent",
+          "say": "The browser event a component creates and dispatches to tell its parent something happened. Its name has no on prefix."
+        },
+        {
+          "term": "addEventListener",
+          "say": "Attaches a handler for an event by its exact name. Tests use it to catch what a component dispatches."
+        },
+        {
+          "term": "ShowToastEvent",
+          "say": "The event an LWC dispatches to show a toast message. Under the hood it is an event named lightning__showtoast."
+        },
+        {
+          "term": "lightning__showtoast",
+          "say": "The real name of the toast event. A Jest test listens for it to check that a toast was asked for."
+        },
+        {
+          "term": "Lightning Message Service",
+          "say": "Lets components on one page talk over a message channel, even across the DOM. In Jest its functions are mocks."
+        },
+        {
+          "term": "publish",
+          "say": "The Lightning Message Service function that sends a message on a channel. In Jest it is a jest.fn() you assert on."
+        },
+        {
+          "term": "NavigationMixin",
+          "say": "Adds the Navigate method to a component, so it can open a page from a page reference."
+        },
+        {
+          "term": "page reference",
+          "say": "An object that describes a page to open: a type, such as standard__recordPage, plus attributes like recordId."
+        },
+        {
+          "term": "Lightning Inspector",
+          "say": "A Chrome extension for debugging Aura components: component tree, events, server actions and performance."
+        }
+      ],
+      "check": [
+        "test-x60",
+        "test-x62",
+        "test-x63"
+      ]
+    },
+    {
       "id": "test-7",
       "title": "Debug Like a Detective",
       "minutes": 4,
@@ -777,7 +1097,7 @@
         {
           "type": "text",
           "title": "Trace flags",
-          "body": "A **trace flag** = who to log + a **debug level** + a time window (max **24 hours**). Set it on a **user**, an **Apex class/trigger** or the Automated Process. **Class/trigger flags override** levels for that code, so you can mute a chatty class. They don't start logging on their own."
+          "body": "A **trace flag** = who to log + a **debug level** + a time window (max **24 hours**). Set it on a **user**, an **Apex class/trigger** or the **Automated Process** entity, which runs platform event triggers. **Class/trigger flags override** levels for that code, so you can mute a chatty class. They don't start logging on their own."
         },
         {
           "type": "text",
@@ -864,6 +1184,125 @@
       ]
     },
     {
+      "id": "test-13",
+      "title": "Debug Logs: Limits and Gotchas",
+      "minutes": 4,
+      "objective": "Know the debug log limits and categories, the Automated Process trace flag and the Replay Debugger's limits, so a missing or cut log doesn't fool you.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Sometimes the log you need is cut short, missing or too noisy. That's rarely a bug in Salesforce. Logs have size caps, time limits and categories, and some code runs as a user you never traced. Know these rules and you'll find the right log."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a dashcam",
+          "body": "A dashcam has a small memory card. When a clip gets too long, it drops older footage. If too much is filmed too fast, recording stops for a while. And it only films the car it's in, so another driver needs their own camera."
+        },
+        {
+          "type": "list",
+          "title": "Debug log limits",
+          "items": [
+            "One log holds at most **20 MB**. Bigger ones lose older lines, from anywhere in the log",
+            "Over **1,000 MB** of logs in **15 minutes** switches trace flags off for 15 minutes",
+            "Over 1,000 MB of stored logs blocks new trace flags until you delete some",
+            "System debug logs are kept **24 hours**; monitoring logs **7 days**"
+          ]
+        },
+        {
+          "type": "list",
+          "title": "Log categories",
+          "items": [
+            "Each **log category** gets its own level in a debug level",
+            "**Database**: SOQL, SOSL and DML, with row counts",
+            "**Apex Code**: your Apex statements and `System.debug`",
+            "**Apex Profiling**: totals and limit usage",
+            "**Callout**: requests and responses to outside services",
+            "Also Validation, Workflow, Visualforce and System",
+            "Raise one category and lower the rest for a short, focused log"
+          ]
+        },
+        {
+          "type": "text",
+          "title": "Who runs the code?",
+          "body": "A trace flag logs only its own user. **Platform event triggers** don't run as the user who published the event. They run as the **Automated Process** entity, unless `PlatformEventSubscriberConfig` sets another user. So trace Automated Process to see them. And the **Developer Console** logs only the user who has it open, not everyone."
+        },
+        {
+          "type": "list",
+          "title": "Replay Debugger limits",
+          "items": [
+            "Replays **one** log at a time; several async logs can't be joined into one session",
+            "Logs from **scheduled Apex** can't be replayed",
+            "Trigger context variables like `Trigger.new` show only at **checkpoints**, not at breakpoints",
+            "Checkpoints you upload **expire after 30 minutes**",
+            "No conditional breakpoints and no watch expressions: it plays back a log, not live code"
+          ]
+        },
+        {
+          "type": "code",
+          "title": "Quiet failures",
+          "lang": "apex",
+          "code": "for (Database.SaveResult sr : Database.insert(tasks, false)) {\n  if (!sr.isSuccess()) {\n    System.debug(LoggingLevel.ERROR, sr.getErrors()[0].getMessage());\n  }\n}",
+          "body": "No error in the log doesn't mean nothing failed. With `allOrNone` set to `false`, bad records don't throw; they come back in the `Database.SaveResult` list. If nobody checks `isSuccess()`, they vanish without a word. Log `getErrors()` so the next log shows them."
+        },
+        {
+          "type": "trap",
+          "body": "Exam trap: \"set the level to `FINEST`\" or \"keep the Developer Console open\" to find a missing log. Neither helps when the code runs as someone else. First find who runs it, such as Automated Process for platform event triggers, then trace that user."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "\"**20, 1,000, 15, 24.**\" A log tops out at 20 MB. 1,000 MB in 15 minutes switches flags off. System logs last 24 hours. And event triggers run as **Automated Process**."
+        }
+      ],
+      "terms": [
+        {
+          "term": "20 MB",
+          "say": "The most one debug log can hold. Bigger logs lose older lines, which can come from anywhere in the log."
+        },
+        {
+          "term": "log category",
+          "match": [
+            "log categories"
+          ],
+          "say": "One kind of event in a debug log, such as Database or Apex Code. Each category gets its own level."
+        },
+        {
+          "term": "Database",
+          "say": "The log category for SOQL, SOSL and DML events, with the number of rows each one touched."
+        },
+        {
+          "term": "Apex Profiling",
+          "say": "The log category for totals and limit usage, such as how many queries ran. It doesn't list each query."
+        },
+        {
+          "term": "Automated Process",
+          "say": "A built-in system user. Platform event triggers run as it by default, so you trace it to see their logs."
+        },
+        {
+          "term": "platform event triggers",
+          "say": "Apex triggers that subscribe to a platform event (__e). They run later, as the Automated Process user unless set otherwise."
+        },
+        {
+          "term": "Developer Console",
+          "say": "The in-browser developer tool. While open, it makes debug logs only for the user who opened it."
+        },
+        {
+          "term": "scheduled Apex",
+          "say": "Apex that runs on a schedule. The Replay Debugger can't replay its logs."
+        },
+        {
+          "term": "allOrNone",
+          "say": "A Database method option. When false, failed records don't throw; they return in the results."
+        }
+      ],
+      "check": [
+        "test-x29",
+        "test-x65",
+        "test-q53"
+      ]
+    },
+    {
       "id": "test-8",
       "title": "Orgs, CLI, Packages, Change Sets",
       "minutes": 4,
@@ -902,7 +1341,7 @@
         {
           "type": "text",
           "title": "Packages",
-          "body": "**Unlocked packages** (2GP) are versioned, upgradeable bundles of your metadata, built from source with a Dev Hub. To **promote** a version to released, it needs **75% Apex code coverage**. So create it with `--code-coverage`, never with `--skip-validation`. Code that relies on metadata already in the org? Use an org-dependent unlocked package (`--org-dependent`)."
+          "body": "**Unlocked packages** (2GP) are versioned, upgradeable bundles of your metadata, built from source with a Dev Hub. To **promote** a version to released, it needs **75% Apex code coverage**. So create it with `--code-coverage`. The CLI rejects that flag combined with `--skip-validation`, and skip-validation versions can't be promoted. Code that relies on metadata already in the org? Use an org-dependent unlocked package (`--org-dependent`)."
         },
         {
           "type": "trap",
@@ -939,7 +1378,7 @@
           "match": [
             "scratch orgs"
           ],
-          "say": "A short-lived, empty org built from your source code. It lasts 1 to 30 days, then goes away, like a pop-up tent."
+          "say": "A short-lived, empty org built from your source code. It lasts 7 days by default, up to 30, then goes away, like a pop-up tent."
         },
         {
           "term": "change set",
@@ -1020,9 +1459,9 @@
           "type": "list",
           "title": "Test levels",
           "items": [
-            "`NoTestRun` - default for non-production (not allowed in prod for Apex)",
+            "`NoTestRun` - default for non-production, and in production when the deploy has **no** Apex classes or triggers",
             "`RunSpecifiedTests` - only listed tests; **each** class/trigger deployed needs **75%** from them",
-            "`RunLocalTests` - all except tests from installed managed and unlocked packages; prod default when deploying Apex",
+            "`RunLocalTests` - all except tests from installed managed and unlocked packages; prod default when the deploy includes Apex",
             "`RunAllTestsInOrg` - everything, including managed packages"
           ]
         },
@@ -1102,6 +1541,105 @@
         "test-q38",
         "test-q39",
         "test-q40"
+      ]
+    },
+    {
+      "id": "test-14",
+      "title": "CLI and DevOps Details",
+      "minutes": 4,
+      "objective": "Handle everyday DevOps with the Salesforce CLI: convert formats, deploy one class, track sandbox changes, read coverage, run test suites and fix test row locks.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "The exam asks about everyday CLI jobs: deploy one class, change file formats, track changes in a sandbox, read coverage, and rerun the same tests. Each job has one command or setting to know. This lesson collects them in one place."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a toolbox",
+          "body": "Think of the CLI as a toolbox with one tool per job. You don't swing a hammer at a screw. Convert changes the file layout, deploy with a name ships one piece, and a test suite is a saved shopping list you reuse."
+        },
+        {
+          "type": "text",
+          "title": "Two file formats",
+          "body": "**Source format** splits metadata into small files, like one file per field, which suits Git. **Metadata format** is the layout the Metadata API and older tools expect, with a `package.xml`. Same content, different layout. `sf project convert source` turns source format into metadata format; `--output-dir` picks the folder. `sf project convert mdapi` goes the other way."
+        },
+        {
+          "type": "code",
+          "title": "Deploy just one class",
+          "lang": "bash",
+          "code": "sf project deploy start --metadata ApexClass:OrderService\nsf project deploy start \\\n  --source-dir force-app/main/default/classes/OrderService.cls",
+          "body": "Name the piece with `--metadata` (type and name) or `--source-dir` (a path). Each deploys only that class. `retrieve` brings files down instead, and `--tests` picks tests to run, not what to deploy."
+        },
+        {
+          "type": "text",
+          "title": "Source tracking in sandboxes",
+          "body": "Scratch orgs track changes on their own. **Developer** and **Developer Pro** sandboxes can too, but it's opt-in. Turn it on in production, on the **Dev Hub** page in Setup. Only sandboxes **created or refreshed after** that get **source tracking**. Partial Copy and Full sandboxes don't get it."
+        },
+        {
+          "type": "code",
+          "title": "Coverage from the Tooling API",
+          "lang": "bash",
+          "code": "sf data query --use-tooling-api --query \\\n  \"SELECT ApexClassOrTrigger.Name, NumLinesCovered, NumLinesUncovered FROM ApexCodeCoverageAggregate\"",
+          "body": "Coverage records like `ApexCodeCoverageAggregate` (per class) and `ApexOrgWideCoverage` live in the **Tooling API**, not the standard API. So add `--use-tooling-api` to `sf data query`. Or run tests with `sf apex run test --code-coverage` to get coverage in the results."
+        },
+        {
+          "type": "text",
+          "title": "Test suites",
+          "body": "A **test suite** is a saved list of test classes. Build it once in the Developer Console (Test > New Suite), then run it anytime. From the CLI: `sf apex run test --suite-names Nightly`. It helps because the same set runs after every change, with no list to retype."
+        },
+        {
+          "type": "trap",
+          "body": "Tests run **in parallel** by default. Classes that touch the same rows can fail with `UNABLE_TO_LOCK_ROW`, though each passes alone. Quickest fix: select **Disable Parallel Apex Testing** in Apex Test Execution options, so tests run one at a time. It's slower, so in the long run stop the tests from sharing rows."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**Convert** changes the layout. **`--metadata Type:Name`** ships one piece. **Tracking** needs a new or refreshed sandbox. **Tooling** holds coverage. A **suite** is a saved list. **Locks?** Run tests one by one."
+        }
+      ],
+      "terms": [
+        {
+          "term": "source format",
+          "say": "The Salesforce DX file layout: metadata split into small files, easy to track in Git."
+        },
+        {
+          "term": "metadata format",
+          "say": "The older file layout the Metadata API expects, with a package.xml listing what's inside."
+        },
+        {
+          "term": "sf project convert source",
+          "say": "Turns source format files into metadata format, with a package.xml, so Metadata API tools can deploy them."
+        },
+        {
+          "term": "--metadata",
+          "say": "A deploy flag that names what to send as type and name, such as ApexClass:OrderService."
+        },
+        {
+          "term": "source tracking",
+          "say": "The CLI noting what changed locally and in the org. Developer and Developer Pro sandboxes get it once it's turned on, after a create or refresh."
+        },
+        {
+          "term": "Tooling API",
+          "say": "An API for developer tools. Coverage records such as ApexCodeCoverageAggregate live there, not in the standard API."
+        },
+        {
+          "term": "test suite",
+          "say": "A saved list of test classes you can run again and again, from the Developer Console or the CLI."
+        },
+        {
+          "term": "UNABLE_TO_LOCK_ROW",
+          "say": "The error when two transactions try to change the same record at once, such as parallel tests sharing rows."
+        },
+        {
+          "term": "Disable Parallel Apex Testing",
+          "say": "An option in Apex Test Execution that runs test classes one at a time instead of side by side."
+        }
+      ],
+      "check": [
+        "test-x69",
+        "test-x70",
+        "test-q57"
       ]
     }
   ],
@@ -1275,6 +1813,126 @@
       "id": "test-f34",
       "front": "How do you see real values when the LWC console shows Proxy objects?",
       "back": "Turn on custom formatters in Chrome DevTools (Console settings). The LWC formatter shows the real values inside the proxies."
+    },
+    {
+      "id": "test-f35",
+      "front": "How do you get the standard price book in a test?",
+      "back": "Call `Test.getStandardPricebookId()`. It works without `SeeAllData`. Tests can't query the standard price book or create one."
+    },
+    {
+      "id": "test-f36",
+      "front": "What does `STANDARD_PRICE_NOT_DEFINED` mean?",
+      "back": "You added a custom price book entry for a product that has no standard price yet. Insert the standard `PricebookEntry` first."
+    },
+    {
+      "id": "test-f37",
+      "front": "Can a test see custom metadata and custom settings records?",
+      "back": "Custom metadata (`__mdt`) records: yes, they are metadata. Custom setting records: no, they are data, so the test inserts them."
+    },
+    {
+      "id": "test-f38",
+      "front": "A class has `SeeAllData=true`. A method in it says `SeeAllData=false`. What does the method see?",
+      "back": "All org data. A method can open data access but not close what its class opened, so `false` is ignored there."
+    },
+    {
+      "id": "test-f39",
+      "front": "What happens if a `@TestSetup` method throws?",
+      "back": "The whole test class fails and no test method runs. Code called from setup also earns no coverage from that call."
+    },
+    {
+      "id": "test-f40",
+      "front": "Why can a hard-coded test username fail?",
+      "back": "Usernames must be unique across all Salesforce orgs, even for test inserts that roll back. Add a timestamp or the org Id."
+    },
+    {
+      "id": "test-f41",
+      "front": "What does `@TestVisible` do?",
+      "back": "Lets test code read, set and call `private` or `protected` members. Normal code still sees them as private."
+    },
+    {
+      "id": "test-f42",
+      "front": "98 queries run, then `startTest()`, 1 query, `stopTest()`. How many are left after?",
+      "back": "2. The block had its own fresh 100. After `stopTest()` the old count (98) returns, and the query inside isn't added."
+    },
+    {
+      "id": "test-f43",
+      "front": "How do you test a batch's `BatchApexErrorEvent`?",
+      "back": "Catch the exception around the `startTest`/`executeBatch`/`stopTest` block, then call `Test.getEventBus().deliver()`, then assert."
+    },
+    {
+      "id": "test-f44",
+      "front": "How do you unit test an Apex REST method?",
+      "back": "Build a `RestRequest` (URI, method, headers, params), assign it to `RestContext.request`, set `RestContext.response`, then call the method directly."
+    },
+    {
+      "id": "test-f45",
+      "front": "What does `@SuppressWarnings` do in Apex?",
+      "back": "Nothing at run or compile time. Code-scan tools such as PMD read it and skip the named rule."
+    },
+    {
+      "id": "test-f46",
+      "front": "How does Jest check that an LWC showed a toast?",
+      "back": "Listen for the `lightning__showtoast` event on the component, cause the action, then check `event.detail` (title, message, variant)."
+    },
+    {
+      "id": "test-f47",
+      "front": "How does Jest check a Lightning Message Service publish?",
+      "back": "`publish` from `lightning/messageService` is a `jest.fn()` stub. Assert `toHaveBeenCalledWith` the channel and payload."
+    },
+    {
+      "id": "test-f48",
+      "front": "What is the Lightning Inspector?",
+      "back": "A Chrome extension for debugging Aura: component tree, event log, server actions and performance."
+    },
+    {
+      "id": "test-f49",
+      "front": "What are the debug log size and volume limits?",
+      "back": "One log: 20 MB, then older lines are trimmed. Over 1,000 MB of logs in 15 minutes switches trace flags off. System logs are kept 24 hours."
+    },
+    {
+      "id": "test-f50",
+      "front": "Which log category shows each SOQL query and DML statement?",
+      "back": "Database. It logs SOQL, SOSL and DML with row counts. Apex Profiling only gives totals."
+    },
+    {
+      "id": "test-f51",
+      "front": "Why does a platform event trigger show in no user's log?",
+      "back": "It runs as the Automated Process entity, not the publisher. Add a trace flag for Automated Process."
+    },
+    {
+      "id": "test-f52",
+      "front": "Name three Apex Replay Debugger limits.",
+      "back": "One log at a time; no scheduled Apex logs; trigger context variables only at checkpoints; checkpoints expire after 30 minutes; no conditional breakpoints or watches."
+    },
+    {
+      "id": "test-f53",
+      "front": "How do you turn source format into metadata format?",
+      "back": "`sf project convert source --output-dir <dir>`. It writes metadata format with a `package.xml`."
+    },
+    {
+      "id": "test-f54",
+      "front": "How do you deploy only one Apex class with the CLI?",
+      "back": "`sf project deploy start --metadata ApexClass:Name`, or `--source-dir` with the class file's path."
+    },
+    {
+      "id": "test-f55",
+      "front": "How do Developer sandboxes get source tracking?",
+      "back": "Turn it on in production on the Dev Hub page. Only Developer and Developer Pro sandboxes created or refreshed afterward get it."
+    },
+    {
+      "id": "test-f56",
+      "front": "How do you query per-class coverage from the CLI?",
+      "back": "`sf data query --use-tooling-api` on `ApexCodeCoverageAggregate`. Coverage objects live in the Tooling API."
+    },
+    {
+      "id": "test-f57",
+      "front": "Tests fail with `UNABLE_TO_LOCK_ROW` only in full runs. Quick fix?",
+      "back": "Select Disable Parallel Apex Testing in Apex Test Execution options, so tests run one at a time."
+    },
+    {
+      "id": "test-f58",
+      "front": "Production deploy of layouts and a field, no test level. Which tests run?",
+      "back": "None. Local tests run by default only when the deploy includes Apex classes or triggers."
     }
   ],
   "questions": [
@@ -2256,7 +2914,7 @@
     },
     {
       "id": "test-x2",
-      "lesson": "test-1",
+      "lesson": "test-10",
       "difficulty": 3,
       "pack": "hard",
       "q": "A team is refactoring 30 test classes to share data through `@TestSetup` methods. During code review, which two statements about test setup methods are correct? (Choose 2)",
@@ -2283,7 +2941,7 @@
     },
     {
       "id": "test-x3",
-      "lesson": "test-1",
+      "lesson": "test-10",
       "difficulty": 3,
       "pack": "hard",
       "q": "A CPQ developer tests a quote line calculator. The test below throws `System.QueryException`: List has no rows for assignment to SObject on the marked line, although the sandbox has an active standard price book. What should the developer change?",
@@ -2309,7 +2967,7 @@
     },
     {
       "id": "test-x4",
-      "lesson": "test-1",
+      "lesson": "test-10",
       "difficulty": 3,
       "pack": "hard",
       "q": "A legacy test class depends on org data. A developer adds a new method and wants only that method isolated from org data. In a sandbox with 5,000 Accounts, what does the query in `isolatedCount` return?",
@@ -2416,7 +3074,7 @@
     },
     {
       "id": "test-x8",
-      "lesson": "test-2",
+      "lesson": "test-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "A batch class implements `Database.RaisesPlatformEvents`, and a `BatchApexErrorEvent` trigger writes failures to `Error_Log__c`. The test forces a failure in `execute()`, but it fails at `Test.stopTest()` and never reaches the assertion. Which two changes make the test work as intended? (Choose 2)",
@@ -2445,7 +3103,7 @@
     },
     {
       "id": "test-x9",
-      "lesson": "test-2",
+      "lesson": "test-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "A developer logs governor usage in a test while investigating a limit problem. The test runs synchronously. What are the values of `a` and `b`?",
@@ -2784,7 +3442,7 @@
     },
     {
       "id": "test-x22",
-      "lesson": "test-6",
+      "lesson": "test-12",
       "difficulty": 3,
       "pack": "hard",
       "q": "In `contactTile`, clicking the link runs `this.dispatchEvent(new CustomEvent('select', { detail: this.contact.Id }))`. The test below fails because the handler is never called. What should change?",
@@ -2967,7 +3625,7 @@
     },
     {
       "id": "test-x29",
-      "lesson": "test-7",
+      "lesson": "test-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "A support engineer chasing an intermittent bug leaves `FINEST` logging on for an integration user that runs all day. Which two statements about debug log limits are correct? (Choose 2)",
@@ -3044,7 +3702,7 @@
     },
     {
       "id": "test-x32",
-      "lesson": "test-7",
+      "lesson": "test-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "A nightly batch job should create a follow-up Task for each Opportunity. The job completes, no exception appears in the debug log, but many Tasks are missing. What is the most likely cause?",
@@ -3123,7 +3781,7 @@
     },
     {
       "id": "test-x35",
-      "lesson": "test-8",
+      "lesson": "test-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A release pipeline must read per-class coverage after tests run in a sandbox, to block merges below 85%. The command below fails with sObject type `'ApexCodeCoverageAggregate'` is not supported. What is the fix?",
@@ -3423,7 +4081,7 @@
     },
     {
       "id": "test-x44",
-      "lesson": "test-1",
+      "lesson": "test-10",
       "difficulty": 3,
       "pack": "hard",
       "q": "A test for a quote calculator inserts a `Product2` and a custom `Pricebook2`, then inserts a `PricebookEntry` for the custom price book. The insert fails with `STANDARD_PRICE_NOT_DEFINED`. The class does not use `SeeAllData`. What should the test do?",
@@ -3447,7 +4105,7 @@
     },
     {
       "id": "test-x45",
-      "lesson": "test-1",
+      "lesson": "test-10",
       "difficulty": 3,
       "pack": "hard",
       "q": "A discount service reads `Discount_Rule__mdt` records and the hierarchy custom setting `Pricing_Config__c`. A new test class has no `SeeAllData`. Which two statements are true? (Choose 2)",
@@ -3498,7 +4156,7 @@
     },
     {
       "id": "test-q44",
-      "lesson": "test-1",
+      "lesson": "test-10",
       "difficulty": 2,
       "q": "A test inserts Accounts named `Alpha`, `Beta` and `Gamma`, then queries `[SELECT Name FROM Account]` and asserts that row 0 is `Alpha`. It passes locally but fails now and then in CI. What is the best fix?",
       "options": [
@@ -3521,7 +4179,7 @@
     },
     {
       "id": "test-x47",
-      "lesson": "test-1",
+      "lesson": "test-10",
       "difficulty": 3,
       "pack": "hard",
       "q": "A factory method creates a test User with `Username = 'agent@acme.test'`. The tests pass in one sandbox but fail with `DUPLICATE_USERNAME` in another org. What is the cause and the fix?",
@@ -3691,7 +4349,7 @@
     },
     {
       "id": "test-x52",
-      "lesson": "test-3",
+      "lesson": "test-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "`OrderService` has `private static Integer retryLimit = 3;` and a `private` method `buildPayload()`. A test must set `retryLimit` to 1 and call `buildPayload()` directly. Which two statements are true? (Choose 2)",
@@ -3941,7 +4599,7 @@
     },
     {
       "id": "test-x60",
-      "lesson": "test-6",
+      "lesson": "test-12",
       "difficulty": 3,
       "pack": "hard",
       "q": "When saving fails, the `orderForm` LWC dispatches a `ShowToastEvent` with variant `error`. How should its Jest test check that the toast was sent?",
@@ -4014,7 +4672,7 @@
     },
     {
       "id": "test-x62",
-      "lesson": "test-6",
+      "lesson": "test-12",
       "difficulty": 3,
       "pack": "hard",
       "q": "`filterPanel` calls `publish(this.messageContext, FILTER_CHANNEL, { region })` when a region is picked. How should its Jest test check this?",
@@ -4038,7 +4696,7 @@
     },
     {
       "id": "test-x63",
-      "lesson": "test-6",
+      "lesson": "test-12",
       "difficulty": 3,
       "pack": "hard",
       "q": "Clicking View in `caseTile` calls `this[NavigationMixin.Navigate]` with a `standard__recordPage` reference. How can a Jest test check which page it targets?",
@@ -4108,7 +4766,7 @@
     },
     {
       "id": "test-x64",
-      "lesson": "test-7",
+      "lesson": "test-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "A developer plans to use Apex Replay Debugger in VS Code for several bugs. Which two statements about it are true? (Choose 2)",
@@ -4135,7 +4793,7 @@
     },
     {
       "id": "test-x65",
-      "lesson": "test-7",
+      "lesson": "test-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "An Apex trigger on `Payment_Event__e` sometimes fails. The developer sets trace flags on their own user and on the integration user that publishes the events, but no log shows the trigger. What should they do?",
@@ -4182,7 +4840,7 @@
     },
     {
       "id": "test-q53",
-      "lesson": "test-7",
+      "lesson": "test-13",
       "difficulty": 2,
       "q": "A developer needs the debug log to show each SOQL query and DML statement, with the rows returned, but little else. Which log category should they raise while lowering the others?",
       "options": [
@@ -4300,7 +4958,7 @@
     },
     {
       "id": "test-x69",
-      "lesson": "test-8",
+      "lesson": "test-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A team keeps its project in source format. An admin must deploy a release with a Metadata API tool that needs metadata format and a `package.xml`. Which command prepares the files?",
@@ -4324,7 +4982,7 @@
     },
     {
       "id": "test-x70",
-      "lesson": "test-8",
+      "lesson": "test-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A team wants the Salesforce CLI to track their changes in Developer sandboxes the way it does in scratch orgs. Which two statements are true? (Choose 2)",
@@ -4375,7 +5033,7 @@
     },
     {
       "id": "test-q55",
-      "lesson": "test-8",
+      "lesson": "test-14",
       "difficulty": 2,
       "q": "A developer wants to deploy only the `OrderService` Apex class from a Salesforce DX project. Which two commands do that? (Choose 2)",
       "options": [
@@ -4427,7 +5085,7 @@
     },
     {
       "id": "test-x72",
-      "lesson": "test-9",
+      "lesson": "test-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "When the whole test suite runs, several test classes fail with `UNABLE_TO_LOCK_ROW`. Each class passes when it runs alone. What is the quickest fix?",
@@ -4451,7 +5109,7 @@
     },
     {
       "id": "test-q57",
-      "lesson": "test-9",
+      "lesson": "test-14",
       "difficulty": 2,
       "q": "A team wants to run the same 12 test classes after every change, from the Developer Console and from the CLI, without retyping the list. What should they create?",
       "options": [
@@ -4519,6 +5177,75 @@
         ""
       ],
       "source": "Apex Developer Guide: Code Coverage Best Practices"
+    },
+    {
+      "id": "test-x75",
+      "lesson": "test-11",
+      "difficulty": 2,
+      "q": "An `@HttpGet` method reads `RestContext.request.headers.get('CountryCode')`. Its test calls the method directly and fails with a `NullPointerException` on that line. What should the test do before the call?",
+      "options": [
+        "Register a mock with `Test.setMock(HttpCalloutMock.class, ...)` so the service gets a request",
+        "Add `@IsTest(SeeAllData=true)` so the test can reach the org's REST endpoint",
+        "Build a `RestRequest`, add the header, and assign it to `RestContext.request`",
+        "Send the request with `Http.send()` to `/services/apexrest/zones` inside `startTest`"
+      ],
+      "answer": [
+        2
+      ],
+      "explain": "In a test no real HTTP request arrives, so `RestContext.request` is empty until you fill it. Build a `RestRequest`, set the URI, method and headers, assign it, then call the method.",
+      "wrong": [
+        "`HttpCalloutMock` fakes outgoing callouts; it never fills `RestContext.request` for an inbound service.",
+        "`SeeAllData` opens org records; it doesn't create a REST request.",
+        "",
+        "Tests can't make real HTTP calls, even to your own org."
+      ],
+      "source": "Apex Developer Guide: Testing Apex REST Classes"
+    },
+    {
+      "id": "test-x76",
+      "lesson": "test-12",
+      "difficulty": 2,
+      "q": "An Aura component fires an application event, but a sibling component never reacts. Without changing code, the developer wants to see which events fire and which components handle them. What should they use?",
+      "options": [
+        "The Lightning Inspector Chrome extension, whose Event Log lists each event and its handlers",
+        "The Apex Replay Debugger, after capturing a log with Apex Code set to `FINEST`",
+        "A Jest test with `@salesforce/sfdx-lwc-jest`, which runs Aura components in Node.js",
+        "A user trace flag with the Visualforce log category raised to `FINEST`"
+      ],
+      "answer": [
+        0
+      ],
+      "explain": "Events between Aura components happen in the browser, not in Apex, so debug logs can't show them. The Lightning Inspector's Event Log shows each event, who fired it and who handled it.",
+      "wrong": [
+        "",
+        "The Replay Debugger replays Apex from a log; client-side events never reach the log.",
+        "sfdx-lwc-jest tests Lightning web components, not Aura components.",
+        "Debug logs record server-side work; browser events aren't in them."
+      ],
+      "source": "Lightning Aura Components Developer Guide: Salesforce Lightning Inspector Chrome Extension"
+    },
+    {
+      "id": "test-x77",
+      "lesson": "test-11",
+      "difficulty": 1,
+      "q": "A code scan flags a complex method in `LegacyImporter`. The team adds `@SuppressWarnings('PMD.CognitiveComplexity')` to the class. What does the annotation change?",
+      "options": [
+        "It stops the Apex compiler from showing warnings for the class when it is saved",
+        "It hides the class's `System.debug` output in debug logs below the `ERROR` level",
+        "It lets the class deploy to production with less than 75% code coverage",
+        "Nothing in how Apex compiles or runs; scan tools such as PMD read it and skip that rule"
+      ],
+      "answer": [
+        3
+      ],
+      "explain": "`@SuppressWarnings` does nothing in Apex itself. Only outside tools, such as PMD in Salesforce Code Analyzer, read it and skip the named rule for that class or method.",
+      "wrong": [
+        "The annotation has no effect on the Apex compiler.",
+        "Log levels come from trace flags, not annotations.",
+        "Coverage rules for production don't change for any annotation.",
+        ""
+      ],
+      "source": "Apex Developer Guide: SuppressWarnings Annotation"
     }
   ]
 }

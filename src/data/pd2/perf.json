@@ -27,18 +27,19 @@
           "type": "list",
           "title": "The numbers (per transaction)",
           "items": [
-            "SOQL queries (database reads): **100** sync / **200** async",
-            "Rows read by SOQL: **50,000** in both",
-            "DML statements (saves): **150** | DML rows: **10,000**",
+            "SOQL queries: **100** sync / **200** async",
+            "SOQL rows: **50,000** in both",
+            "DML (saves): **150** statements, **10,000** rows",
             "CPU time: **10,000 ms** sync / **60,000 ms** async",
-            "Heap (memory): **10 MB** sync / **25 MB** async (older guides say 6 / 12 MB)",
-            "Callouts: **100** | SOSL: **20** queries, **2,000** rows each"
+            "Heap (memory): **10 MB** sync / **25 MB** async (6 / 12 MB caps one callout request or response)",
+            "Callouts: **100**, **120 s** of total waiting, **10 s** each by default",
+            "SOSL: **20** queries, **2,000** rows each"
           ]
         },
         {
           "type": "text",
           "title": "What async changes",
-          "body": "**Async** Apex runs later, in the background: Batch, Queueable, `@future`. It raises three limits: SOQL 100 → 200, heap 10 MB → 25 MB, CPU 10,000 → 60,000 ms. DML (150), query rows (50,000) and callouts (100) **stay the same**. Careful: **Scheduled Apex** is async, but it runs with **sync** limits. Heavy scheduled work should start a Batch or Queueable job."
+          "body": "**Async** Apex runs later, in the background: Batch, Queueable, `@future`. It raises three limits: SOQL 100 → 200, heap 10 MB → 25 MB, CPU 10,000 → 60,000 ms. DML (150), query rows (50,000) and callouts (100) **stay the same**. Careful: **Scheduled Apex** is async, but the official limits page gives it **sync** limits. Heavy scheduled work should start a Batch or Queueable job."
         },
         {
           "type": "text",
@@ -126,7 +127,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A **trigger** (code that runs by itself when records are saved) gets up to **200 records at once**. If your code queries once per record, 200 records means 200 queries. The limit is 100. So it crashes at record 101. **Bulkifying** means a few queries handle any number of records."
+          "body": "A **trigger** (code that runs by itself when records are saved) gets up to **200 records at once**. Save 450 and it runs three times: 200, 200, 50. If your code queries once per record, 200 records means 200 queries. The limit is 100. So it crashes at record 101. **Bulkifying** means a few queries handle any number of records."
         },
         {
           "type": "tip",
@@ -164,17 +165,7 @@
         {
           "type": "text",
           "title": "One save, no repeats",
-          "body": "Save once at the end, on a List or on `map.values()`. A **Map keyed by Id** also drops duplicates, so you never hit \"Duplicate id in list\". Need totals? Let an **aggregate query** do the math: `SUM(Amount) ... GROUP BY AccountId`. Nested loops matching records? Use a Map lookup instead."
-        },
-        {
-          "type": "list",
-          "title": "Reusable code rules",
-          "items": [
-            "Redefining a parent's `virtual` method needs `override`, or the class won't save",
-            "Inner classes go only **one level** deep",
-            "Many versions of one job? An **interface**, one class each, picked by name with `Type.forName()`: add a class, change no caller",
-            "One **selector** class owns each object's queries and fields, so no caller misses a field"
-          ]
+          "body": "Save once at the end, on a List or on `map.values()`. A **Map keyed by Id** also drops duplicates, so you never hit \"Duplicate id in list\". Need totals? Let an **aggregate query** do the math: `SUM(Amount) ... GROUP BY AccountId`. That saves heap and CPU, but every row `SUM` adds up still counts toward the **50,000**-row limit."
         },
         {
           "type": "trap",
@@ -217,11 +208,7 @@
         },
         {
           "term": "aggregate query",
-          "say": "A query that does the math in the database, like SUM or COUNT. You get the totals back, not every record."
-        },
-        {
-          "term": "interface",
-          "say": "A list of methods a class promises to have. Every class that signs it can be swapped for another."
+          "say": "A query that does the math in the database, like SUM or COUNT. You get the totals back, not every record, but the rows it reads still count."
         },
         {
           "term": "@future",
@@ -232,6 +219,108 @@
         "perf-q5",
         "perf-q6",
         "perf-q8"
+      ]
+    },
+    {
+      "id": "perf-10",
+      "title": "Count Every Query, Save and Row",
+      "minutes": 4,
+      "objective": "Count the queries, DML statements and rows a transaction really uses, with trigger chunks, savepoints, subqueries and aggregates.",
+      "terms": [
+        {
+          "term": "DML statement",
+          "match": [
+            "DML statements"
+          ],
+          "say": "One save command, like insert or update, however many records it holds. DML is short for Data Manipulation Language. Max 150 per transaction."
+        },
+        {
+          "term": "DML rows",
+          "say": "Every record your saves touch, counted one by one. Max 10,000 per transaction, counted apart from statements."
+        },
+        {
+          "term": "savepoint",
+          "say": "A marker you can roll the database back to with Database.rollback. Setting one counts as a DML statement."
+        },
+        {
+          "term": "trigger",
+          "say": "Code that runs by itself when records are saved. It gets at most 200 records per run, so a big save runs it several times."
+        },
+        {
+          "term": "subquery",
+          "say": "A query inside a query, like each Account's Contacts. Its child rows count toward the 50,000-row limit too."
+        },
+        {
+          "term": "aggregate",
+          "say": "Letting the database do the math, like SUM or COUNT. It returns few rows, but SUM, AVG, MIN and MAX count every row they read."
+        },
+        {
+          "term": "custom metadata types",
+          "say": "Settings records that deploy like code. Reading them with SOQL doesn't use up your SOQL query limit."
+        }
+      ],
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Exam questions love \"how many queries ran?\" You count three meters at once: **SOQL queries** (100 sync), **DML statements** (150) and **query rows** (50,000). Each meter has its own rules. Some things count where you don't expect, and every count multiplies when a **trigger** runs more than once in one save."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like taxi meters",
+          "body": "Think of it like a taxi with three meters: one for stops, one for bags, one for miles. A ride with one stop can still cost a fortune in miles. Rows are the miles: one single query can read 60,000 rows and break the budget alone."
+        },
+        {
+          "type": "list",
+          "title": "What counts as one DML statement",
+          "items": [
+            "`insert`, `update`, `upsert`, `delete`, `undelete`, `merge`: **one** each, however many records",
+            "A list of 120 records: **1** statement, **120** DML rows",
+            "`Database.setSavepoint()` and `Database.rollback()`: one statement **each**",
+            "Also `Database.convertLead`, `Database.emptyRecycleBin`, `Approval.process` and `System.runAs`"
+          ]
+        },
+        {
+          "type": "code",
+          "title": "Two meters, one block",
+          "lang": "apex",
+          "code": "Savepoint sp = Database.setSavepoint();   // statement 1, no rows\ninsert orders;           // 300 records: statement 2, 300 rows\nupdate customer;         // statement 3, 1 row\nSystem.debug(Limits.getDmlStatements());  // 3\nSystem.debug(Limits.getDmlRows());        // 301\nif (failed) Database.rollback(sp);        // statement 4",
+          "body": "A **savepoint** is a statement with no rows. The 300-record insert is one statement but 300 rows toward the 10,000-row limit. Check both meters with `Limits.getDmlStatements()` and `Limits.getDmlRows()`."
+        },
+        {
+          "type": "text",
+          "title": "Triggers run in chunks of 200",
+          "body": "One `insert` of 450 records runs its **trigger** three times: 200, 200, then 50. Same transaction, same budget. A bulk trigger with 1 query and 1 insert spends 3 queries and 3 DML statements. Add the caller's own `insert`: **4 DML statements**. A trigger with a query per record would need 450 queries and die at 101."
+        },
+        {
+          "type": "list",
+          "title": "Rows you might miss",
+          "items": [
+            "**Subquery** child rows count: 300 Accounts with 200 Contacts each is **60,300** rows, over 50,000",
+            "A subquery counts in its own subquery limit, never once per parent row",
+            "An **aggregate** `SUM`, `AVG`, `MIN` or `MAX` counts every row it reads; `COUNT()` counts 1 (1 per group with `GROUP BY`)",
+            "A SOQL for loop still counts every row"
+          ]
+        },
+        {
+          "type": "text",
+          "title": "Free reads",
+          "body": "One exception works for you: SOQL on **custom metadata types** doesn't count toward the query limit. So a trigger can read its settings from custom metadata without spending queries. Custom settings read with `getInstance()` or `getAll()` cost no query either. Check any meter with `Limits.getQueries()`, `Limits.getQueryRows()` and friends."
+        },
+        {
+          "type": "trap",
+          "body": "The usual off-by-one: forgetting the caller's own `insert`, or forgetting that `setSavepoint()` counts. The usual off-by-many: counting a list insert as one statement per record. A list is **one** statement. But the trigger it fires runs once per **200** records, and each run spends again."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**\"Statements by the call, rows by the record, triggers by the 200.\"** And a savepoint is a call."
+        }
+      ],
+      "check": [
+        "perf-x15",
+        "perf-x16",
+        "perf-x17"
       ]
     },
     {
@@ -454,7 +543,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "**Large data volumes** (LDV) means millions of records. Trouble starts when too many records pile onto **one** owner or **one** parent. That pile-up is called **data skew**. Salesforce flags it at about **10,000 records** per owner or parent."
+          "body": "**Large data volumes** (LDV) means hundreds of thousands to millions of records. The exam guide expects you to handle about **300,000 to 480,000** records. Trouble starts when too many records pile onto **one** owner or **one** parent. That pile-up is called **data skew**. Salesforce flags it at about **10,000 records** per owner or parent."
         },
         {
           "type": "tip",
@@ -484,7 +573,7 @@
           "items": [
             "Skewed owner: **no role**, or a lone role at the **top** of the hierarchy",
             "Skewed parent: **spread** children, about 10,000 or fewer each",
-            "Big reorg: **Defer Sharing Calculations**, then recalculate once"
+            "Big reorg: **Defer Sharing Calculations** (Support enables it), then recalculate once"
           ]
         },
         {
@@ -493,7 +582,7 @@
           "items": [
             "Load with **Bulk API 2.0**, sorted by **parent Id**",
             "Locks persist? Switch to **serial mode**",
-            "Huge extract? **PK chunking** splits by Id range (default 100,000, max 250,000)",
+            "Huge extract? **PK chunking** splits it by Id range (default 100,000, max 250,000). In Bulk API 1.0, turn it on with the `Sforce-Enable-PKChunking` header",
             "Deleted rows sit in the Recycle Bin **15 days**; for 1M+ deletes use **hard delete**"
           ]
         },
@@ -518,7 +607,7 @@
           "match": [
             "Large data volumes"
           ],
-          "say": "Large data volumes: millions of records. At that size, slow queries, locks and sharing changes start to hurt."
+          "say": "Large data volumes: hundreds of thousands to millions of records. At that size, slow queries, locks and sharing changes start to hurt."
         },
         {
           "term": "data skew",
@@ -542,7 +631,7 @@
         },
         {
           "term": "Defer Sharing Calculations",
-          "say": "Pausing sharing recalculation during big changes. When you're done, it runs once, instead of after every change."
+          "say": "Pausing sharing recalculation during big changes. When you're done, it runs once, instead of after every change. Salesforce Support turns the feature on."
         },
         {
           "term": "serial mode",
@@ -593,11 +682,12 @@
           "type": "list",
           "title": "Platform Cache",
           "items": [
-            "**Org cache**: shared by all users, across transactions, kept 24 hours by default (48 max)",
+            "**Org cache**: shared by all users, across transactions, kept 24 hours by default, **48 hours** (172,800 s) max",
             "**Session cache**: one user's session, up to 8 hours",
             "Both live in **partitions** you set up in Setup",
             "Key format: `local.Partition.key` (`local` = your org's namespace)",
-            "Each item: max **100 KB**; key: max 50 characters"
+            "Each item: max **100 KB**; key: max 50 characters",
+            "`get()` returns an `Object`: cast it"
           ]
         },
         {
@@ -618,7 +708,7 @@
           "items": [
             "Map lookups instead of **nested loops**",
             "Describe once: skip repeated `Schema.getGlobalDescribe()`, use `Account.SObjectType.getDescribe()` and cache it",
-            "Stop **trigger recursion** with a `static Set<Id>` of processed records",
+            "Stop **trigger recursion** with a `static Set<Id>` of processed records. A `static Boolean` is worse: it also blocks the next 200-record chunk of the same save",
             "Remove heavy `System.debug` calls in loops"
           ]
         },
@@ -860,7 +950,7 @@
         {
           "type": "text",
           "title": "Continuations in Visualforce",
-          "body": "A **Continuation** lets a page wait for a slow callout without tying up the server. While it waits, the controller is saved. That **controller state** has its own **80 KB** limit, apart from view state. Transient fields help here too."
+          "body": "A **Continuation** lets a page wait for a slow callout without tying up the server. While it waits, the controller is saved. That **controller state** has its own **80 KB** limit, apart from view state. Transient fields help here too. The whole Continuation story is in the lesson \"Continuations, Start to Finish\"."
         },
         {
           "type": "text",
@@ -988,11 +1078,12 @@
           "type": "list",
           "title": "Continuations (wait for slow callouts)",
           "items": [
-            "Up to **3** callouts each, run **in parallel**; max timeout **120 seconds**",
+            "Up to **3** callouts in one, run **in parallel**; max timeout **120 seconds**",
             "The callback runs **once**, after all responses, in the same class",
             "Apex: `@AuraEnabled(continuation=true)`; LWC imports from `@salesforce/apexContinuation`",
             "**No DML** in the method that returns the Continuation; the callback may",
-            "Cacheable? Then every method in the chain must be"
+            "Start method cacheable? The callback must be too",
+            "Full story: lesson \"Continuations, Start to Finish\""
           ]
         },
         {
@@ -1002,7 +1093,7 @@
         {
           "type": "tip",
           "title": "Remember it",
-          "body": "**\"Search with S, select with Q, sum in the database.\"** Slow callout from a page? **Continuation**: 3 at once, 120 seconds tops."
+          "body": "**\"Search with S, select with Q, sum in the database.\"** Slow callout from a page? **Continuation**: 3 callouts, 120 seconds tops."
         }
       ],
       "terms": [
@@ -1043,7 +1134,7 @@
           "match": [
             "Continuations"
           ],
-          "say": "A way to wait for slow callouts without tying up the server. Up to 3 at once, 120 seconds max."
+          "say": "A way to wait for slow callouts without tying up the server. Up to 3 callouts in one, 120 seconds max."
         },
         {
           "term": "callback",
@@ -1054,6 +1145,235 @@
         "perf-q33",
         "perf-q34",
         "perf-q36"
+      ]
+    },
+    {
+      "id": "perf-12",
+      "title": "Continuations, Start to Finish",
+      "minutes": 4,
+      "objective": "Explain how a Continuation runs slow callouts from LWC, Aura or Visualforce, and the rules on its callback, state and limits.",
+      "terms": [
+        {
+          "term": "Continuation",
+          "match": [
+            "Continuations"
+          ],
+          "say": "An Apex object that sends slow callouts and frees the server while it waits. A callback runs when the answers arrive."
+        },
+        {
+          "term": "callback",
+          "say": "The method that runs once, after all of a Continuation's answers are back. It runs in a new transaction and may save changes."
+        },
+        {
+          "term": "boxcar'ed",
+          "say": "Bundled: the framework packs several server calls into one request, like train cars. Continuation calls are kept out, so they don't hold the others up."
+        },
+        {
+          "term": "long-running requests",
+          "say": "Synchronous requests that last over 5 seconds. An org may run only a few at once. Since Winter '20, callout time no longer counts."
+        },
+        {
+          "term": "con.state",
+          "say": "A property of the Continuation, typed Object. Whatever you put in it is handed to the callback."
+        },
+        {
+          "term": "labels",
+          "say": "The ids that addHttpRequest gives each request. The callback gets the list and reads each answer with Continuation.getResponse(label)."
+        },
+        {
+          "term": "cacheable=true",
+          "say": "Marks an Apex method as read-only so its results can be cached. In a Continuation chain, set it on every method or on none."
+        }
+      ],
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "A **Continuation** sends a slow callout and frees the server while it waits. When the answer arrives, Salesforce runs your **callback** method, and its result goes back to the page. You can use it from LWC, Aura and Visualforce. The user's page stays responsive the whole time."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a restaurant buzzer",
+          "body": "Think of it like ordering at a food court. You order, get a buzzer and sit down. The cook doesn't stand at your table while the food is made. When it buzzes, you pick up your tray. The **callback** is the pickup, and it happens once, when the whole tray is ready."
+        },
+        {
+          "type": "code",
+          "title": "The two halves",
+          "lang": "apex",
+          "code": "@AuraEnabled(continuation=true cacheable=true)\npublic static Object startCheck(String sku) {\n    Continuation con = new Continuation(60);  // seconds, max 120\n    con.continuationMethod = 'finishCheck';\n    con.state = sku;                          // any Object\n    HttpRequest req = new HttpRequest();\n    req.setEndpoint('callout:Stock/check/' + sku);\n    con.addHttpRequest(req);                  // returns a label\n    return con;\n}\n@AuraEnabled(cacheable=true)\npublic static Object finishCheck(List<String> labels, Object state) {\n    HttpResponse res = Continuation.getResponse(labels[0]);\n    return (String) state + ': ' + res.getBody();\n}",
+          "body": "The start method returns the **Continuation**. The callback, in the same class, gets the request **labels** and whatever you put in `con.state`. In LWC, import the start method from `@salesforce/apexContinuation/StockCtrl.startCheck`."
+        },
+        {
+          "type": "list",
+          "title": "Why use one today",
+          "items": [
+            "Continuation calls aren't **boxcar'ed** (bundled) with the component's other server calls, so they don't block them",
+            "Callouts once counted toward the limit on **long-running requests** (over 5 seconds). Since Winter '20, no callout counts toward it",
+            "So today the main reasons are a smoother user experience and callouts in parallel"
+          ]
+        },
+        {
+          "type": "list",
+          "title": "The callback",
+          "items": [
+            "Runs **once**, after **all** responses are back, not once per callout",
+            "Starts a **new transaction**: every limit resets, callouts too. It isn't async Apex, so no bigger async limits",
+            "May do **DML**; the method that returns the Continuation may not",
+            "Gets the `state` value as an `Object`: a String, a Map or your own class. Static variables don't survive to it"
+          ]
+        },
+        {
+          "type": "list",
+          "title": "The limits",
+          "items": [
+            "Up to **3** callouts in one Continuation, run **in parallel**",
+            "One timeout covers the whole Continuation: **120 seconds** max. Timeouts set on each request are ignored",
+            "Up to **3** chained callouts: a callback may return another Continuation",
+            "Each response: max **1 MB**. Visualforce controller state: **80 KB**",
+            "A component has only **one** Continuation in progress at a time"
+          ]
+        },
+        {
+          "type": "list",
+          "title": "Cacheable rules",
+          "items": [
+            "`continuation=true cacheable=true`: a **space** between them, not a comma",
+            "Start method `cacheable=true`? Then the callback must be too, or it throws an exception",
+            "Best practice: mark every method in the chain `cacheable=true`",
+            "`@wire` needs it; an imperative call doesn't"
+          ]
+        },
+        {
+          "type": "trap",
+          "body": "DML in the start method, even one log `insert`, stops the Continuation and rolls it back: move it to the callback. And a Continuation never stretches past **120 seconds**, or runs several Continuations side by side. Only the up to 3 callouts inside **one** Continuation run in parallel."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**\"3 calls, 120 seconds, 1 callback.\"** Start method: `continuation=true`, no DML. Callback: runs once, fresh limits, gets `state`. Test it with `Test.setContinuationResponse` and `Test.invokeContinuationMethod`."
+        }
+      ],
+      "check": [
+        "perf-x4",
+        "perf-x6",
+        "perf-x37"
+      ]
+    },
+    {
+      "id": "perf-11",
+      "title": "Reuse Code Without Copying",
+      "minutes": 4,
+      "objective": "Pick the right way to share code: inheritance, interfaces chosen at runtime, service and selector classes, Aura inheritance and LWC modules.",
+      "terms": [
+        {
+          "term": "override",
+          "say": "The keyword a child class must use to replace a parent's virtual or abstract method. Without it, the class won't save."
+        },
+        {
+          "term": "virtual",
+          "say": "Marks a class that other classes may extend, or a method they may replace."
+        },
+        {
+          "term": "interface",
+          "match": [
+            "interfaces"
+          ],
+          "say": "A list of methods a class promises to have. Code that uses the interface works with any class that signs it."
+        },
+        {
+          "term": "Type.forName()",
+          "say": "Finds an Apex class by its name, given as text. newInstance() then builds an object of it, so the class is picked while the code runs."
+        },
+        {
+          "term": "custom metadata",
+          "say": "Settings records that deploy like code. Here, one row per case names the class to use."
+        },
+        {
+          "term": "service layer",
+          "say": "One class per business area that holds the rules. Triggers, controllers, batches and APIs all call it, so each rule lives once."
+        },
+        {
+          "term": "selector",
+          "say": "A class that owns one object's queries and field list. Callers ask it for records instead of writing their own SOQL."
+        },
+        {
+          "term": "Callable",
+          "say": "A built-in Apex interface with one method, call(action, args). Classes can call each other through it without a compile-time link, even across packages."
+        },
+        {
+          "term": "{!v.body}",
+          "say": "The spot in an Aura parent component where the markup its child component adds is shown."
+        },
+        {
+          "term": "named export",
+          "say": "A JavaScript export with its own name, like export function f. You import it with braces: import { f } from 'c/utils'."
+        }
+      ],
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Copy the same logic into many classes and every fix happens many times. One copy always gets missed. Reuse means **one place owns each job**. Apex gives you inheritance, interfaces and layers of classes. Aura gives you `extends` and `implements`. LWC gives you JavaScript modules that any component can import."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a restaurant kitchen",
+          "body": "Think of it like a restaurant kitchen. One pantry keeper hands out ingredients: the **selector**. The head chef runs the recipes: the **service layer**. Each dish has its own cook, but every cook reads the same order ticket: the **interface**. A new dish means one new cook. Nobody else changes."
+        },
+        {
+          "type": "code",
+          "title": "Replace a parent's method",
+          "lang": "apex",
+          "code": "public virtual class TriggerHandler {\n    public void run() { beforeInsert(Trigger.new); }\n    protected virtual void beforeInsert(List<SObject> recs) {}\n}\npublic class CaseHandler extends TriggerHandler {\n    protected override void beforeInsert(List<SObject> recs) {\n        // Case rules here\n    }\n}",
+          "body": "To be extended, the parent class must be `virtual` or abstract, and so must the method. The child must write `override`, or it won't save. The shared `run()` then calls the child's version. Note: Apex inner classes go only **one level** deep. An inner class can't hold another."
+        },
+        {
+          "type": "code",
+          "title": "Pick a class by name",
+          "lang": "apex",
+          "code": "public interface ShippingRate {\n    Decimal rateFor(Order__c o);\n}\n// Carrier__mdt row: DeveloperName = 'Fast', Class__c = 'FastRate'\nCarrier__mdt cfg = Carrier__mdt.getInstance(carrierName);\nShippingRate calc =\n    (ShippingRate) Type.forName(cfg.Class__c).newInstance();\nDecimal rate = calc.rateFor(order);",
+          "body": "Each carrier gets its own class that implements the **interface**. A **custom metadata** row stores which class to use, and `Type.forName()` builds it by name. A new carrier is one new class and one new row. No caller changes or redeploys."
+        },
+        {
+          "type": "list",
+          "title": "Layers that keep code in one place",
+          "items": [
+            "**Service layer**: one class per business area holds the rules, like `OrderService.ship(ids)`. Triggers, controllers, batches and APIs all call it",
+            "**Selector** class: owns one object's queries and field list, like `AccountsSelector.selectByIds(ids)`, so no caller misses a field",
+            "Domain class: rules for one object's records, called from its trigger handler",
+            "Controllers stay thin: they call the service"
+          ]
+        },
+        {
+          "type": "text",
+          "title": "The Callable interface",
+          "body": "`System.Callable` has one method: `call(String action, Map<String, Object> args)`. One class can call another, even in a different package, without a compile-time link to it. Build the class with `Type.forName()`, cast it to **Callable**, then pass an action name and a map of arguments. Use your own **interface** when you control both sides."
+        },
+        {
+          "type": "list",
+          "title": "Aura and LWC reuse",
+          "items": [
+            "Aura: `extends` **one** component marked `extensible=\"true\"`, `implements` **many** interfaces",
+            "The child's loose markup is its body; the parent shows it only where it has `{!v.body}`",
+            "The child sets inherited values with `<aura:set attribute=\"heading\" value=\"Invoices\"/>`",
+            "Aura interfaces hold attributes, events and methods, never code; one may extend several",
+            "LWC: share JavaScript from a service module; a **named export** imports with braces, a default export without"
+          ]
+        },
+        {
+          "type": "trap",
+          "body": "One big static utility with an if/else per case isn't reuse that scales: every new case still edits and redeploys it. Making classes `global` doesn't share code, it only widens who can call it. And copying the same query into many classes is how a field goes missing. Variations: interface. Queries: selector."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**\"One owner per job.\"** Queries: selector. Rules: service. Variations: interface plus `Type.forName()`. Aura: one `extends`, many `implements`, children show at `{!v.body}`. LWC: braces for a named export."
+        }
+      ],
+      "check": [
+        "perf-x7",
+        "perf-x8",
+        "perf-x10"
       ]
     }
   ],
@@ -1081,12 +1401,12 @@
     {
       "id": "perf-f5",
       "front": "How much memory (heap) does a transaction get?",
-      "back": "10 MB synchronous, 25 MB asynchronous, per current docs. Older study guides say 6 MB / 12 MB."
+      "back": "10 MB synchronous, 25 MB asynchronous (Execution Governors and Limits). 6 MB / 12 MB is a different cap: the largest single callout request or response."
     },
     {
       "id": "perf-f6",
       "front": "How many callouts can one transaction make?",
-      "back": "100 callouts, with a 120-second total timeout across all of them."
+      "back": "100 callouts. Together they may wait 120 seconds at most, and each one times out after 10 seconds unless you set a longer timeout."
     },
     {
       "id": "perf-f7",
@@ -1161,7 +1481,7 @@
     {
       "id": "perf-f21",
       "front": "How is org cache different from session cache?",
-      "back": "Org cache is shared by all users across sessions. Session cache belongs to one user's session (max 8 hours) and doesn't work in async Apex."
+      "back": "Org cache is shared by all users across sessions, up to 48 hours (172,800 seconds). Session cache belongs to one user's session (max 8 hours) and doesn't work in async Apex."
     },
     {
       "id": "perf-f22",
@@ -1216,7 +1536,67 @@
     {
       "id": "perf-f32",
       "front": "How many callouts can one Continuation make, and how long can it wait?",
-      "back": "Up to 3 callouts, run in parallel. The callback runs once after all return. The max timeout is 120 seconds."
+      "back": "Up to 3 callouts, run in parallel. The callback runs once after all return. One timeout covers the whole Continuation: 120 seconds max."
+    },
+    {
+      "id": "perf-f33",
+      "front": "Does `Database.setSavepoint()` count as a DML statement?",
+      "back": "Yes. Setting a savepoint and calling `Database.rollback()` each count as one DML statement toward the 150 limit."
+    },
+    {
+      "id": "perf-f34",
+      "front": "One `insert` of 450 records fires a trigger. How many times does the trigger run?",
+      "back": "Three times: 200, 200, then 50, all in one transaction. Each run spends its queries and DML from the same budget."
+    },
+    {
+      "id": "perf-f35",
+      "front": "Do child rows from a subquery count toward the 50,000-row limit?",
+      "back": "Yes. Every parent row and every child row counts. 300 Accounts with 200 Contacts each is 60,300 rows: too many."
+    },
+    {
+      "id": "perf-f36",
+      "front": "Does an aggregate query count only the rows it returns?",
+      "back": "No. `SUM`, `AVG`, `MIN` and `MAX` count every row they read toward 50,000. `COUNT()` counts as one row, or one per group with `GROUP BY`."
+    },
+    {
+      "id": "perf-f37",
+      "front": "Does Scheduled Apex get async limits?",
+      "back": "No. It is an async feature, but synchronous limits apply to scheduled jobs. Start a Batch or Queueable job for heavy work."
+    },
+    {
+      "id": "perf-f38",
+      "front": "What runs the callback of a Continuation, and with which limits?",
+      "back": "A new transaction, once all responses are back. Every limit resets, but it isn't async Apex, so it gets no bigger async limits."
+    },
+    {
+      "id": "perf-f39",
+      "front": "Why are Continuations still worth it since Winter '20?",
+      "back": "Callouts no longer count toward the long-running request limit. But Continuation calls aren't boxcar'ed with other server calls, so the page stays smooth, and up to 3 callouts run in parallel."
+    },
+    {
+      "id": "perf-f40",
+      "front": "How do you pass data from the start method to a Continuation's callback?",
+      "back": "Set `con.state`. It's an `Object`, so any type works; cast it back in the callback. Static variables don't survive to the callback's new transaction."
+    },
+    {
+      "id": "perf-f41",
+      "front": "How do you add a new variation without changing callers?",
+      "back": "Define an interface, write one class per variation, store the class name in custom metadata and build it with `Type.forName(name).newInstance()`."
+    },
+    {
+      "id": "perf-f42",
+      "front": "What do a service layer and a selector class own?",
+      "back": "The service layer owns business rules, called by triggers, controllers and batches. A selector owns one object's queries and field list."
+    },
+    {
+      "id": "perf-f43",
+      "front": "How big a data volume does the PD2 exam guide expect you to handle?",
+      "back": "About 300,000 to 480,000 records."
+    },
+    {
+      "id": "perf-f44",
+      "front": "What is the Callable interface for?",
+      "back": "Loose links between classes, even across packages: one method, `call(String action, Map<String, Object> args)`, with no compile-time link to the class you call."
     }
   ],
   "questions": [
@@ -1257,7 +1637,7 @@
       "answer": [
         0
       ],
-      "explain": "Batch Apex is async, so each `execute()` gets the async heap of 25 MB. Sync code gets only 10 MB. Older guides say 6 MB / 12 MB; current docs say 10 MB / 25 MB.",
+      "explain": "Batch Apex is async, so each `execute()` gets the async heap of 25 MB. Sync code gets only 10 MB. Those are the numbers on the current Execution Governors and Limits page.",
       "wrong": [
         "",
         "10 MB is the sync heap, but Batch Apex runs async.",
@@ -1284,7 +1664,7 @@
       "wrong": [
         "A `LimitException` can't be caught, so `try/catch` never runs.",
         "`OrgLimits` covers org-wide limits like daily API calls, not this transaction's queries.",
-        "A fixed 100 is wrong in async code (200) and ignores queries other code already ran.",
+        "6 MB is the largest callout request or response in sync Apex, not a view state limit.",
         ""
       ],
       "source": "Apex Reference Guide: Limits Class"
@@ -1908,7 +2288,7 @@
       "wrong": [
         "",
         "135 KB is not the Visualforce limit.",
-        "6 MB is the old sync Apex heap size, not a view state limit.",
+        "6 MB is the largest callout request or response in sync Apex, not a view state limit.",
         "1 MB is not the view state limit."
       ],
       "source": "Visualforce Developer Guide: Visualforce Limits"
@@ -2082,7 +2462,7 @@
     },
     {
       "id": "perf-x1",
-      "lesson": "perf-9",
+      "lesson": "perf-12",
       "difficulty": 3,
       "pack": "hard",
       "q": "A service console LWC shows shipment status from a carrier API that often takes 20+ seconds to answer. The developer rewrote the Apex to return a Continuation, but the component now gets an error instead of the status. The org has 4,000 agents. Which two changes are required? Choose 2.",
@@ -2111,7 +2491,7 @@
     },
     {
       "id": "perf-x2",
-      "lesson": "perf-9",
+      "lesson": "perf-12",
       "difficulty": 3,
       "pack": "hard",
       "q": "An LWC calls a warranty service through a continuation. To audit usage, a developer adds a log insert to the method that builds the continuation. Users now always see an error and no warranty data. What explains this, and what is the fix?",
@@ -2163,7 +2543,7 @@
     },
     {
       "id": "perf-x4",
-      "lesson": "perf-9",
+      "lesson": "perf-12",
       "difficulty": 3,
       "pack": "hard",
       "q": "An architect is reviewing a proposal to convert several LWC Apex callouts to continuations. Which two statements about continuations are accurate? Choose 2.",
@@ -2216,7 +2596,7 @@
     },
     {
       "id": "perf-x6",
-      "lesson": "perf-9",
+      "lesson": "perf-12",
       "difficulty": 3,
       "pack": "hard",
       "q": "A product page LWC uses `@wire` to call a continuation that fetches live pricing. The org has 600,000 products and the pricing service is slow. The Apex below compiles, but at runtime the wire returns an error. What is the cause?",
@@ -2242,7 +2622,7 @@
     },
     {
       "id": "perf-x7",
-      "lesson": "perf-2",
+      "lesson": "perf-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "A team builds a shared trigger framework so every object handler reuses the same dispatch logic. A developer writes `LeadHandler`, but the class fails to save. Which change fixes it while keeping the framework reusable?",
@@ -2268,7 +2648,7 @@
     },
     {
       "id": "perf-x8",
-      "lesson": "perf-2",
+      "lesson": "perf-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "A retailer calculates discounts differently for Web, Store and Partner orders, and marketing adds a new channel every quarter. Today the logic is a 400-line if/else block copied into three classes. The team wants to add a channel without editing or redeploying the calling code. Which two design choices support this? Choose 2.",
@@ -2295,7 +2675,7 @@
     },
     {
       "id": "perf-x9",
-      "lesson": "perf-2",
+      "lesson": "perf-11",
       "difficulty": 2,
       "pack": "hard",
       "q": "To keep a pricing feature in one file, a developer nests helper classes inside a `PricingService` class. The class won't compile. Which line causes the error?",
@@ -2321,7 +2701,7 @@
     },
     {
       "id": "perf-x10",
-      "lesson": "perf-2",
+      "lesson": "perf-11",
       "difficulty": 2,
       "pack": "hard",
       "q": "The same Account query, with slightly different field lists, appears in 14 classes. When a new field was added to a page, three classes threw \"SObject row was retrieved via SOQL without querying the requested field\". The team wants one place to own Account queries and keep business rules out of controllers. What is the best design?",
@@ -2345,7 +2725,7 @@
     },
     {
       "id": "perf-x11",
-      "lesson": "perf-7",
+      "lesson": "perf-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "A team creates a service component `c/dateUtils` (JavaScript only, no template) to share date formatting across 20 LWCs. The first component that uses it fails: `formatDue` is not available where `taskList` calls it. Which change fixes it?",
@@ -2371,7 +2751,7 @@
     },
     {
       "id": "perf-x12",
-      "lesson": "perf-7",
+      "lesson": "perf-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "In a legacy Aura app, a developer moves a shared header and spinner into a base component so 12 page components can reuse it. The sub component compiles, but its own markup never appears on the page; only the header shows. What is the fix?",
@@ -2397,7 +2777,7 @@
     },
     {
       "id": "perf-x13",
-      "lesson": "perf-7",
+      "lesson": "perf-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "A company is planning which reuse techniques to use while it still maintains Aura components and builds new LWCs. Which two statements are correct? Choose 2.",
@@ -2450,7 +2830,7 @@
     },
     {
       "id": "perf-x15",
-      "lesson": "perf-1",
+      "lesson": "perf-10",
       "difficulty": 3,
       "pack": "hard",
       "q": "A one-time Anonymous Apex script inserts 450 Leads in a single insert statement. The after-insert trigger below creates a follow-up Task per Lead. No other automation exists on Lead or Task. How many SOQL queries and DML statements does the whole transaction use?",
@@ -2476,7 +2856,7 @@
     },
     {
       "id": "perf-x16",
-      "lesson": "perf-1",
+      "lesson": "perf-10",
       "difficulty": 3,
       "pack": "hard",
       "q": "A synchronous Apex method prepares a territory review. It returns 400 Accounts for a region, and each Account has about 150 Contacts. The method fails even though it runs only one query. What is the cause?",
@@ -2502,7 +2882,7 @@
     },
     {
       "id": "perf-x17",
-      "lesson": "perf-1",
+      "lesson": "perf-10",
       "difficulty": 3,
       "pack": "hard",
       "q": "A developer adds instrumentation to an Apex method that onboards a new customer. All operations succeed and no triggers exist on these objects. The contacts list has 120 records. What does the debug statement print?",
@@ -2719,7 +3099,7 @@
     },
     {
       "id": "perf-x25",
-      "lesson": "perf-5",
+      "lesson": "perf-4",
       "difficulty": 3,
       "pack": "hard",
       "q": "A logistics company has 40 million `Shipment__c` records. Its weekly dashboard reports read the same 15 fields, mixing standard and custom fields, and run slowly. A consultant suggests skinny tables. Which two statements about skinny tables are true? Choose 2.",
@@ -3031,7 +3411,7 @@
     },
     {
       "id": "perf-x37",
-      "lesson": "perf-9",
+      "lesson": "perf-12",
       "difficulty": 3,
       "pack": "hard",
       "q": "A freight LWC asks three carriers for rates through one continuation, using the Apex below. How does it behave?",
@@ -3179,6 +3559,29 @@
         ""
       ],
       "source": "Designing Record Access for Enterprise Scale: Account Data Skew; Trailhead: Large Data Volumes"
+    },
+    {
+      "id": "perf-x43",
+      "lesson": "perf-11",
+      "difficulty": 2,
+      "q": "An ISV's managed package must run each customer's own tax logic. The package can't reference customer classes at compile time, and new customers keep arriving. Which design lets the package call customer code loosely?",
+      "options": [
+        "Customers implement `System.Callable`; the package builds their class by name with `Type.forName()` and calls `call('calcTax', args)`.",
+        "The package exposes a `global` static method that customers edit after install to add their own tax rules.",
+        "Customers extend a package class with `extends` and add their tax rules to a method with the same name.",
+        "The package reads each customer class body from `ApexClass` and runs it through `Database.query()`."
+      ],
+      "answer": [
+        0
+      ],
+      "explain": "`Callable` is a shared contract with one method, `call(action, args)`. The package needs no compile-time link: it builds the customer's class by name, casts it to `Callable` and passes an action and a map of arguments.",
+      "wrong": [
+        "",
+        "Subscribers can't edit managed package code, and `global` only widens who may call it.",
+        "Redefining a method needs a `virtual` or abstract parent and the `override` keyword, and the package still can't name customer classes.",
+        "`Database.query()` runs SOQL, not Apex code."
+      ],
+      "source": "Apex Reference Guide: Callable Interface"
     }
   ]
 }

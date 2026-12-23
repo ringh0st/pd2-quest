@@ -238,6 +238,108 @@
       ]
     },
     {
+      "id": "ui-12",
+      "title": "More LDS: create, update & related lists",
+      "minutes": 3,
+      "objective": "Write the exact Lightning Data Service calls that create, update and delete records and read related lists, with no Apex, and read their errors.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Base record forms cover simple screens. When a button must save on its own, call the **uiRecordApi** functions from JavaScript. They need no Apex, respect sharing and field-level security, and keep the shared cache fresh. Each one takes **one object** with a fixed shape. Get the shape wrong and the promise rejects."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a parcel desk",
+          "body": "Think of it like **posting a parcel**. A new parcel needs a label saying what it is: that's `apiName`. Changing a parcel already in the system needs its tracking number: that's the `Id`. Forget the label or the number and the desk hands it back."
+        },
+        {
+          "type": "code",
+          "title": "Create, update, delete",
+          "lang": "js",
+          "code": "import { createRecord, updateRecord, deleteRecord }\n  from 'lightning/uiRecordApi';\n\n// New record: apiName + fields\nawait createRecord({ apiName: 'Task',\n  fields: { Subject: 'Call back', WhatId: this.recordId } });\n\n// Change a record: the Id goes INSIDE fields, no apiName\nawait updateRecord({ fields: { Id: this.recordId, Status__c: 'Done' } });\n\n// Remove a record: just its Id\nawait deleteRecord(this.recordId);",
+          "body": "`createRecord` takes `{ apiName, fields }` and resolves with the new record. `updateRecord` takes `{ fields }`, and the `Id` inside `fields` says which record to change. `deleteRecord` takes only the Id. All three return promises: use `await` or `.then()`, and catch errors."
+        },
+        {
+          "type": "code",
+          "title": "Read a related list",
+          "lang": "js",
+          "code": "import { getRelatedListRecords } from 'lightning/uiRelatedListApi';\n\n@wire(getRelatedListRecords, {\n  parentRecordId: '$recordId',\n  relatedListId: 'Contacts',\n  fields: ['Contact.Name', 'Contact.Email']\n})\ncontacts;   // rows in contacts.data.records",
+          "body": "`getRelatedListRecords` reads the children in one related list. Give it `parentRecordId` (with `$`, so it reacts), the `relatedListId`, which is the relationship name like `Contacts`, and fields written `Object.Field`. `getRecord` reads one record only, never its list of children."
+        },
+        {
+          "type": "list",
+          "title": "Which LDS tool?",
+          "items": [
+            "`getRecord`: one record's fields",
+            "`getRecords`: several records by Id in one call",
+            "`getRelatedListRecords`: the children in one related list",
+            "`getObjectInfo` and `getPicklistValues`: an object's fields, labels and picklist values",
+            "Need SOQL filters, aggregates or many objects at once? Call Apex instead"
+          ]
+        },
+        {
+          "type": "text",
+          "title": "A form with no field list",
+          "body": "`lightning-record-form` can take a `layout-type` of `Full` or `Compact` instead of a field list. It then shows the fields from the page layout. In `view` mode, users click a pencil to edit. For your own layout and an `onsubmit` hook, use `lightning-record-edit-form` with `lightning-input-field`."
+        },
+        {
+          "type": "list",
+          "title": "`error.body`: array or object?",
+          "items": [
+            "UI API reads, like `getRecord`: `error.body` is an **array** of objects, each with a `message`",
+            "UI API writes, like `createRecord` and `updateRecord`: an **object**, often with record-level and field-level errors",
+            "Apex calls and network errors (like being offline): an **object** with `message`",
+            "So one helper fits all: if `Array.isArray(error.body)`, join each item's message; else read `error.body.message`"
+          ]
+        },
+        {
+          "type": "trap",
+          "body": "**`updateRecord` takes no `apiName`.** The `Id` in `fields` already tells LDS the object. `createRecord` is the opposite: there's no Id yet, so `apiName` is required. And `createRecord(TASK_OBJECT, {...})` with two arguments is wrong: every call takes **one** object."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**\"New needs a name, old needs a number.\"** `createRecord` needs `apiName`. `updateRecord` needs the `Id` inside `fields`. Children of one record: `getRelatedListRecords` with `parentRecordId` and `relatedListId`. Errors: check `Array.isArray(error.body)` first."
+        }
+      ],
+      "terms": [
+        {
+          "term": "uiRecordApi",
+          "say": "The LDS module, lightning/uiRecordApi, with getRecord, createRecord, updateRecord and deleteRecord. No Apex needed."
+        },
+        {
+          "term": "createRecord",
+          "say": "Makes a new record with LDS. Takes one object: apiName (the object, like Task) and fields. Returns a promise with the new record."
+        },
+        {
+          "term": "updateRecord",
+          "say": "Changes an existing record with LDS. Takes one object with fields, and fields must hold the record's Id. No apiName."
+        },
+        {
+          "term": "getRelatedListRecords",
+          "say": "An LDS wire adapter that reads the child records in one related list, like an account's Contacts. Needs parentRecordId, relatedListId and fields."
+        },
+        {
+          "term": "relatedListId",
+          "say": "The name of the related list to read, usually the child relationship name, like Contacts or Opportunities."
+        },
+        {
+          "term": "layout-type",
+          "say": "An attribute of lightning-record-form. Full or Compact shows the fields from the page layout, so you don't list them yourself."
+        },
+        {
+          "term": "UI API",
+          "say": "Short for User Interface API. The Salesforce API that LDS uses to read and save records with the user's access."
+        }
+      ],
+      "check": [
+        "ui-q42",
+        "ui-q45",
+        "ui-x54"
+      ]
+    },
+    {
       "id": "ui-3",
       "title": "Calling Apex & keeping data fresh",
       "minutes": 4,
@@ -359,6 +461,110 @@
       ]
     },
     {
+      "id": "ui-13",
+      "title": "Fast components: debounce, paging & lazy loading",
+      "minutes": 4,
+      "objective": "Spot common performance problems in Lightning components and fix them: fewer server calls, data in pages, work done only when needed, and the tools to measure it.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "A slow component usually does **too much, too soon**. It calls the server on every keystroke, loads every row at once, or builds parts nobody looks at. The fixes are simple: wait before calling, load data in pages, and create things only when the user needs them."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a good waiter",
+          "body": "Think of it like **a good waiter**. They don't run to the kitchen after every word; they wait until you finish ordering. They bring courses as you're ready for them. And they don't cook dessert until you ask for it."
+        },
+        {
+          "type": "code",
+          "title": "Debounce the search box",
+          "lang": "js",
+          "code": "handleKeyUp(event) {\n  const text = event.target.value;\n  clearTimeout(this.timer);          // forget the last key\n  this.timer = setTimeout(() => {    // wait for a pause\n    this.searchTerm = text;          // now call Apex once\n  }, 300);\n}",
+          "body": "**Debouncing** waits for a pause. Each key clears the old timer and starts a new one, so only the last timer fires: one server call when the user stops typing, not one per letter. If `searchTerm` feeds a wired `cacheable=true` method, repeat searches even come from the cache."
+        },
+        {
+          "type": "code",
+          "title": "Big tables: load more as you scroll",
+          "lang": "html",
+          "code": "<lightning-datatable key-field=\"Id\" data={rows} columns={cols}\n    enable-infinite-loading\n    is-loading={loading}\n    onloadmore={loadMore}>\n</lightning-datatable>",
+          "body": "Never load 50,000 rows at once. With `enable-infinite-loading`, the table fires `loadmore` as the user nears the bottom. `loadMore` fetches the next page from Apex, adds it as a **new array** (`[...this.rows, ...more]`) and turns `is-loading` off. When nothing is left, switch infinite loading off."
+        },
+        {
+          "type": "text",
+          "title": "Build it only when needed",
+          "body": "A child inside `lwc:if` isn't created until the condition is true. So put a heavy tab or chart behind `lwc:if` and flip it when the user opens it. CSS `display: none` only hides: the child is still created and loads its data. Likewise, call `loadScript()` the first time the chart shows, not when the page opens."
+        },
+        {
+          "type": "code",
+          "title": "Long callouts from LWC",
+          "lang": "apex",
+          "code": "@AuraEnabled(continuation=true cacheable=true)\npublic static Object startRequest(String zip) {\n  Continuation con = new Continuation(40);\n  con.continuationMethod = 'processResponse';\n  // con.addHttpRequest(req);\n  return con;\n}\n\n@AuraEnabled(cacheable=true)\npublic static Object processResponse(List<String> labels, Object state) {\n  return Continuation.getResponse(labels[0]).getBody();\n}",
+          "body": "A **Continuation** runs a slow callout, up to 120 seconds, without holding a server thread. Mark the start method `continuation=true`, with a space, not a comma, before `cacheable=true`. If the start method is cacheable, the callback must be too, or it throws an exception. A fully cacheable chain works with `@wire`."
+        },
+        {
+          "type": "list",
+          "title": "Find the slow part",
+          "items": [
+            "**Lightning Inspector**: a Chrome DevTools extension showing Aura components, server actions, events and timings",
+            "**Debug mode** (Setup, per user): readable, unminified JavaScript, but slower pages, so turn it off after",
+            "Chrome DevTools Performance tab: records what runs and for how long",
+            "Habits: cache reads, ask only for fields you show, merge small calls into one"
+          ]
+        },
+        {
+          "type": "trap",
+          "body": "**Hiding isn't skipping.** `display: none` or the `hidden` attribute still creates the child, runs its `connectedCallback()` and loads its data. Only `lwc:if` set to false skips it. And `cacheable=true` lifts no limits: the heap and query limits still apply, so page big data instead of caching it whole."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**\"Wait, page, delay.\"** Wait for a typing pause (debounce, about 300 ms). Page big tables with `enable-infinite-loading` and `onloadmore`. Delay heavy parts with `lwc:if` and `loadScript()` on first use. Measure with Lightning Inspector and the browser's own tools."
+        }
+      ],
+      "terms": [
+        {
+          "term": "Debouncing",
+          "say": "Waiting for a short pause before acting. Each keystroke restarts a timer, so the server is called once when the user stops typing."
+        },
+        {
+          "term": "enable-infinite-loading",
+          "match": [
+            "onloadmore"
+          ],
+          "say": "A lightning-datatable attribute. The table fires a loadmore event near the bottom, so you fetch the next page of rows only then."
+        },
+        {
+          "term": "lwc:if",
+          "say": "A template directive that renders its contents only when the value is true. When false, the child components aren't created at all."
+        },
+        {
+          "term": "loadScript",
+          "match": [
+            "loadScript()"
+          ],
+          "say": "A function from lightning/platformResourceLoader that loads a JavaScript file from a static resource. It returns a promise."
+        },
+        {
+          "term": "Continuation",
+          "say": "An Apex object for slow callouts, up to 120 seconds. The server thread is freed while waiting, and a callback method gets the response."
+        },
+        {
+          "term": "Lightning Inspector",
+          "say": "A Chrome DevTools extension from Salesforce. It shows Aura components, server actions, events and how long they take."
+        },
+        {
+          "term": "Debug mode",
+          "say": "A Setup option for chosen users. Lightning code is sent unminified so it's readable in the browser, but pages load slower."
+        }
+      ],
+      "check": [
+        "ui-x58",
+        "ui-x59",
+        "ui-x60"
+      ]
+    },
+    {
       "id": "ui-4",
       "title": "Lifecycle hooks & error handling",
       "minutes": 3,
@@ -413,10 +619,9 @@
           "type": "list",
           "title": "Error and loading gotchas",
           "items": [
-            "Apex errors: read `error.body.message`",
-            "`getRecord` (UI API read) errors: `error.body` is an **array**. Join each item's message",
+            "`error.body`: an **object** for Apex and LDS writes (read `.message`), an **array** for UI API reads like `getRecord`. Check `Array.isArray`",
             "Field errors: `setCustomValidity(msg)`, then `reportValidity()` shows it under the input",
-            "`ShowToastEvent` doesn't work in **LWR** Experience Cloud sites. Use `lightning/toast`",
+            "`ShowToastEvent` fails in **LWR** sites: use `Toast.show({...}, this)` (`lightning/toast`)",
             "File inside a zip static resource: `RESOURCE + '/path/file.js'`, **with the slash**",
             "`ltng:require` and `loadScript` don't spot each other, so a file can run twice"
           ]
@@ -515,7 +720,7 @@
           "items": [
             "Parent to child: an `@api` property for data, or an `@api` method for an order like `reset()`",
             "Child to parent: a `CustomEvent`. The child says what happened; the parent decides what to do",
-            "Unrelated components, even across LWC, Aura and Visualforce: **Lightning Message Service (LMS)**. They don't sit inside each other, so events can't reach them"
+            "Unrelated components, even across LWC, Aura and Visualforce: **Lightning Message Service (LMS)**. They don't sit inside each other, so events can't reach them (Visualforce: not in the mobile app)"
           ]
         },
         {
@@ -553,7 +758,7 @@
             "Aura uses `<lightning:messageChannel>` and finds it by its `aura:id`",
             "Mobile app: LMS works for Aura and LWC, **not Visualforce**",
             "Aura reads LWC event data with `event.getParam('key')`",
-            "Aura can call only `@api` LWC methods, and not during init"
+            "Aura can call only `@api` LWC methods, and not during init: the LWC isn't created until the Aura component renders"
           ]
         },
         {
@@ -610,6 +815,93 @@
         "ui-q17",
         "ui-q18",
         "ui-q20"
+      ]
+    },
+    {
+      "id": "ui-11",
+      "title": "Inside a component: refs, setters & listeners",
+      "minutes": 3,
+      "objective": "Reach template elements, react each time a parent sets a value, and listen for child events in the right place inside a Lightning web component.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Some jobs mean reaching inside your own component: grab an element, act whenever a parent changes a value, or hear your children's events. LWC has an exact tool for each: `lwc:ref`, an `@api` getter and setter, and `this.template.addEventListener`. Each works only at the right time and in the right place."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like name tags",
+          "body": "Think of it like **name tags at a party**. `lwc:ref` puts a name tag on an element, so you call it by name instead of searching the room. But guests arrive only when the party starts, at the first render. Call a name before then and nobody answers."
+        },
+        {
+          "type": "code",
+          "title": "`lwc:ref` and `this.refs`",
+          "lang": "js",
+          "code": "// template: <canvas lwc:ref=\"chart\"></canvas>\n\nrenderedCallback() {\n  if (this.chartReady) return;          // run once\n  const ctx = this.refs.chart.getContext('2d');\n  this.chartReady = true;\n}",
+          "body": "`lwc:ref=\"chart\"` lets you read the element as `this.refs.chart`, with no `querySelector`. Refs exist only **after the template renders**: use them in `renderedCallback()` or an event handler, never in the `constructor()` or `connectedCallback()`. `lwc:ref` isn't allowed inside a `for:each` or `iterator` loop."
+        },
+        {
+          "type": "code",
+          "title": "Act on every new value",
+          "lang": "js",
+          "code": "_amount;\n\n@api\nget amount() { return this._amount; }\nset amount(value) {\n  this._amount = Math.round(value);   // runs on every change\n}",
+          "body": "To act each time a parent sets a value, write the public property as a **getter and setter** pair. The setter runs on every new value; keep the value in a private field like `_amount`. Put `@api` on **only one** of the two, by convention the getter. On both, the component fails to save."
+        },
+        {
+          "type": "list",
+          "title": "Who hears a child's event?",
+          "items": [
+            "Easiest: a handler in the parent's template, like `<c-step onstep={handleStep}>`",
+            "`this.template.addEventListener('step', …)` listens on the **shadow root**, where the children in your own template live",
+            "`this.addEventListener('step', …)` listens on the **host element**: only events that reach the host itself",
+            "A `bubbles: true` event without `composed` stops at the shadow root, so the host never hears it"
+          ]
+        },
+        {
+          "type": "text",
+          "title": "`event.target` gets retargeted",
+          "body": "A component's insides are hidden from its parent. So when an event leaves a child, a listener in the parent sees `event.target` as the child's host element, like `c-order-row`, never a `<button>` inside it. This is **retargeting**. Read the child's `@api` values or `event.target.dataset`, or send what's needed in `detail`."
+        },
+        {
+          "type": "trap",
+          "body": "**`querySelector` sees only your own template.** `this.template.querySelector` can't reach inside a child's shadow tree, and LWC code shouldn't use `document.querySelector`. To make a child do something, call its `@api` method. And `this.refs` is `undefined` until the first render."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**\"Ref after render, `@api` on one, listen on the template.\"** `this.refs` works from `renderedCallback()`. A getter and setter share one `@api`. Child events reach `this.template`, and `event.target` is the child's host, never its insides."
+        }
+      ],
+      "terms": [
+        {
+          "term": "lwc:ref",
+          "say": "A template directive that names an element, so JavaScript can reach it as this.refs.name after the component renders."
+        },
+        {
+          "term": "this.refs",
+          "say": "The object that holds every element marked with lwc:ref. It's undefined until the template has rendered."
+        },
+        {
+          "term": "getter and setter",
+          "say": "A pair of functions behind one property. The setter runs each time a value is assigned; the getter returns it. Only one of them gets @api."
+        },
+        {
+          "term": "shadow root",
+          "say": "The hidden top of a component's own template, reached with this.template. Events from your children bubble up to it."
+        },
+        {
+          "term": "host element",
+          "say": "The component's own tag on the page, like c-order-row. this.addEventListener listens there."
+        },
+        {
+          "term": "retargeting",
+          "say": "When an event leaves a component, its target is changed to that component's host element, so outsiders never see its insides."
+        }
+      ],
+      "check": [
+        "ui-x51",
+        "ui-x43",
+        "ui-x65"
       ]
     },
     {
@@ -671,8 +963,8 @@
           "type": "list",
           "title": "Devices and other places",
           "items": [
-            "Device rules go inside each `targetConfig`: `Large` (desktop) and `Small` (phone)",
-            "In JS, `@salesforce/client/formFactor` returns `Large`, `Medium` or `Small`",
+            "Device rules: `<supportedFormFactors>` inside a `targetConfig`, with `type=\"Large\"` (desktop) or `type=\"Small\"` (phone)",
+            "In JS, `@salesforce/client/formFactor` returns `Large`, `Medium` or `Small`. A phone is `Small`, never `Phone`",
             "LWC on a Visualforce page: **Lightning Out**. Add `<apex:includeLightning/>` and an app that extends `ltng:outApp`, then call `$Lightning.use()` and `$Lightning.createComponent()`",
             "Just \"show this field when…\"? Use **Dynamic Forms** or **Dynamic Actions**, no code"
           ]
@@ -743,6 +1035,109 @@
         "ui-q21",
         "ui-q23",
         "ui-q24"
+      ]
+    },
+    {
+      "id": "ui-14",
+      "title": "Layouts for every screen & kind dialogs",
+      "minutes": 4,
+      "objective": "Make component markup respond to form factor with lightning-layout, SLDS grid classes and device checks, and show errors and choices in accessible Lightning dialogs.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "A component may show on a phone, a tablet or a wide desktop. **Responsive** markup changes its layout to fit. Use `lightning-layout` in LWC or Aura, or SLDS grid classes anywhere, Visualforce too. When a device needs a different component, check the form factor. Ask and warn with Lightning's own dialogs, never the browser's."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a 12-slot shelf",
+          "body": "Think of it like **a shelf with 12 slots**. On a phone, each book takes all 12 slots, so the books stack. On a desktop, each takes 6, so two sit side by side. You only say how many slots a book takes per screen size. The shelf does the rest."
+        },
+        {
+          "type": "code",
+          "title": "`lightning-layout`",
+          "lang": "html",
+          "code": "<lightning-layout multiple-rows>\n  <lightning-layout-item size=\"12\" medium-device-size=\"6\">\n    <c-panel-a></c-panel-a>\n  </lightning-layout-item>\n  <lightning-layout-item size=\"12\" medium-device-size=\"6\">\n    <c-panel-b></c-panel-b>\n  </lightning-layout-item>\n</lightning-layout>",
+          "body": "Sizes are out of **12**. `size` sets the width on every screen. `small-device-size`, `medium-device-size` and `large-device-size` take over from that size up, and work only when `size` is set too. `multiple-rows` lets items wrap onto new rows; without it they squeeze into one row."
+        },
+        {
+          "type": "list",
+          "title": "SLDS grid classes (mobile first)",
+          "items": [
+            "Parent: `slds-grid` makes a row of columns; add `slds-wrap` so they can wrap",
+            "Child: `slds-col` plus a size class, like `slds-size_1-of-2`",
+            "`slds-size_1-of-1` applies to every screen. `slds-medium-size_1-of-2` and `slds-large-size_1-of-3` take over from medium and large up",
+            "Visualforce: add `<apex:slds/>` and wrap the page in a `slds-scope` div"
+          ]
+        },
+        {
+          "type": "code",
+          "title": "Different devices, different parts",
+          "lang": "xml",
+          "code": "<targetConfig targets=\"lightning__RecordPage\">\n  <supportedFormFactors>\n    <supportedFormFactor type=\"Large\"/>\n    <supportedFormFactor type=\"Small\"/>\n  </supportedFormFactors>\n</targetConfig>\n\n<!-- JS -->\nimport FORM_FACTOR from '@salesforce/client/formFactor';\nget isPhone() { return FORM_FACTOR === 'Small'; }",
+          "body": "In `js-meta.xml`, `supportedFormFactors` says which devices may show the component on that page: `Large` is desktop, `Small` is phone. In JavaScript, `@salesforce/client/formFactor` gives `Large`, `Medium` (tablet) or `Small` (phone). Aura's `$Browser.formFactor` is the one with `DESKTOP`, `TABLET` and `PHONE`."
+        },
+        {
+          "type": "code",
+          "title": "Ask and tell the Lightning way",
+          "lang": "js",
+          "code": "import LightningConfirm from 'lightning/confirm';\nimport Toast from 'lightning/toast';\n\nasync handleDelete() {\n  const ok = await LightningConfirm.open({\n    message: 'Delete this order?', label: 'Please confirm'\n  });\n  if (!ok) return;\n  // ...delete, then:\n  Toast.show({ label: 'Order deleted', variant: 'success' }, this);\n}",
+          "body": "Chrome blocks the browser's `alert()`, `confirm()` and `prompt()` in cross-origin frames, which Lightning uses. Use **LightningConfirm** (resolves to `true` or `false`), `LightningPrompt` (the typed text, or `null`) and `LightningAlert` (resolves when closed). For a short note, a toast."
+        },
+        {
+          "type": "list",
+          "title": "Errors and access for everyone",
+          "items": [
+            "Icon-only buttons need words for screen readers: `alternative-text=\"Delete\"`",
+            "Never use color as the only signal. Add a word or an icon next to a red or green dot",
+            "Base components bring labels, keyboard support and focus for free; a clickable `<div>` doesn't",
+            "Say what went wrong and what to do next, never a raw stack trace"
+          ]
+        },
+        {
+          "type": "trap",
+          "body": "**`'Phone'` is never a form factor value in LWC.** The module returns `Small` for phones, so `FORM_FACTOR === 'Phone'` is always false and phones get the desktop layout. And a `*-device-size` attribute does nothing unless `size` is set on the same item."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**\"Twelve slots, mobile first.\"** `size=\"12\"` for phones plus a device size for bigger screens, inside `multiple-rows`. SLDS: `slds-grid slds-wrap`. A phone is `Small`. Ask with `LightningConfirm`, never `window.confirm()`. Icons need `alternative-text`."
+        }
+      ],
+      "terms": [
+        {
+          "term": "Responsive",
+          "say": "A layout that changes to fit the screen: stacked on a phone, side by side on a desktop."
+        },
+        {
+          "term": "lightning-layout",
+          "say": "A base component for responsive rows. Its lightning-layout-item children take sizes out of 12, with extra sizes per device."
+        },
+        {
+          "term": "multiple-rows",
+          "say": "A lightning-layout attribute that lets items wrap onto new rows. Without it, all items share one row."
+        },
+        {
+          "term": "SLDS",
+          "say": "Short for Salesforce Lightning Design System. Salesforce's CSS classes and design rules, like slds-grid, usable in LWC, Aura and Visualforce."
+        },
+        {
+          "term": "supportedFormFactors",
+          "say": "A js-meta.xml setting inside a targetConfig that lists the devices a component may show on: Large (desktop) or Small (phone)."
+        },
+        {
+          "term": "LightningConfirm",
+          "say": "A Lightning modal from lightning/confirm that asks OK or Cancel. open() returns a promise that resolves to true or false."
+        },
+        {
+          "term": "alternative-text",
+          "say": "An attribute on icons and icon buttons that gives screen readers words to say, like Delete."
+        }
+      ],
+      "check": [
+        "ui-x9",
+        "ui-x11",
+        "ui-x61"
       ]
     },
     {
@@ -867,6 +1262,117 @@
         "ui-q25",
         "ui-q27",
         "ui-q28"
+      ]
+    },
+    {
+      "id": "ui-15",
+      "title": "Aura extras, App Builder lists & navigation",
+      "minutes": 4,
+      "objective": "Set up Aura components for record pages, cached actions and attribute changes, give App Builder dynamic choices, and open components by URL with page state.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Older Aura components still fill many orgs, and the exam asks how they plug in. **Interfaces** say where a component may go and what it gets. `setStorable()` speeds up repeat server calls. A `change` handler reacts to one attribute. And both Aura and LWC can open a component by URL with a page reference."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like badges on a jacket",
+          "body": "Think of it like **badges on a work jacket**. Each interface is a badge: one says \"allowed on record pages\", another says \"hand me the record Id\". No badge, no entry. Need both things? Wear both badges."
+        },
+        {
+          "type": "list",
+          "title": "Aura interfaces you'll meet",
+          "items": [
+            "`flexipage:availableForRecordHome`: can go on record pages in App Builder",
+            "`flexipage:availableForAllPageTypes`: any App Builder page, but no record Id",
+            "`force:hasRecordId`: fills `v.recordId` with the current record's Id",
+            "`force:hasSObjectName`: fills `v.sObjectName`",
+            "`force:appHostable`: a Lightning tab. `force:lightningQuickAction`: a quick action",
+            "`lightning:isUrlAddressable`: can be opened by URL"
+          ]
+        },
+        {
+          "type": "code",
+          "title": "Watch an attribute, cache an action",
+          "lang": "html",
+          "code": "<aura:handler name=\"change\" value=\"{!v.accountId}\"\n              action=\"{!c.onIdChange}\"/>\n\n// controller JS\nvar action = component.get('c.getRegions');\naction.setStorable();     // Apex method: cacheable=true\naction.setCallback(this, function (res) { /* may run twice */ });\n$A.enqueueAction(action);",
+          "body": "A `change` handler runs every time one attribute changes, even when a parent sets it later. `init` runs only once. `setStorable()` lets the client cache answer at once; the Apex method must be `cacheable=true`. If the server's fresh answer differs, the callback runs again with it."
+        },
+        {
+          "type": "list",
+          "title": "More Aura action rules",
+          "items": [
+            "`setBackground()`: runs in its own request, so a slow call doesn't hold up others",
+            "`setAbortable()`: dropped if its component is gone before the call is sent",
+            "Aura calls an LWC's `@api` method with `component.find('id').methodName()`, but not during `init`: the LWC isn't created yet",
+            "`force:navigateToComponent` is deprecated. Use `lightning:navigation` or `NavigationMixin`"
+          ]
+        },
+        {
+          "type": "code",
+          "title": "Open a component by URL",
+          "lang": "js",
+          "code": "// Caller\nthis[NavigationMixin.Navigate]({\n  type: 'standard__component',\n  attributes: { componentName: 'c__shipmentDetail' },\n  state: { c__shipmentId: this.shipmentId }\n});\n\n// Target (js-meta.xml target: lightning__UrlAddressable)\n@wire(CurrentPageReference)\nsetRef(ref) { this.shipmentId = ref?.state?.c__shipmentId; }",
+          "body": "Give the target LWC the `lightning__UrlAddressable` target (Aura: `lightning:isUrlAddressable`). The caller uses a `standard__component` page reference. State keys need a namespace prefix, like `c__shipmentId`, and values must be strings. The target reads them from `CurrentPageReference`."
+        },
+        {
+          "type": "code",
+          "title": "Dynamic choices in App Builder",
+          "lang": "apex",
+          "code": "// js-meta.xml: <property name=\"region\" type=\"String\"\n//                datasource=\"apex://RegionPicklist\"/>\nglobal class RegionPicklist extends VisualEditor.DynamicPickList {\n  global override VisualEditor.DataRow getDefaultValue() {\n    return new VisualEditor.DataRow('North', 'North');\n  }\n  global override VisualEditor.DynamicPickListRows getValues() {\n    VisualEditor.DynamicPickListRows rows = new VisualEditor.DynamicPickListRows();\n    for (Region__mdt r : Region__mdt.getAll().values()) {\n      rows.addRow(new VisualEditor.DataRow(r.Label, r.DeveloperName));\n    }\n    return rows;\n  }\n}",
+          "body": "App Builder can fill a property's choices from Apex. Set `datasource=\"apex://RegionPicklist\"` on the `<property>`, and write a class that extends `VisualEditor.DynamicPickList`. It returns a default row and the list of rows, read from anywhere, like custom metadata. A fixed list can be `datasource=\"North,South\"`."
+        },
+        {
+          "type": "trap",
+          "body": "**One interface isn't enough on a record page.** `flexipage:availableForRecordHome` puts the component there, but `v.recordId` stays empty without `force:hasRecordId`. In navigation, a state key without a prefix, like `shipmentId`, doesn't work: always write `c__shipmentId`."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**\"Badges, cache, watch, prefix.\"** Record pages: `flexipage:availableForRecordHome` plus `force:hasRecordId`. Fast repeat calls: `setStorable()` with `cacheable=true`. Watch an attribute: `name=\"change\"`. Open by URL: `lightning__UrlAddressable` and `c__` state keys."
+        }
+      ],
+      "terms": [
+        {
+          "term": "Interfaces",
+          "say": "In Aura, markers in the implements attribute. Each one lets a component go somewhere, like a record page, or gives it something, like the record Id."
+        },
+        {
+          "term": "force:hasRecordId",
+          "say": "An Aura interface that fills the component's recordId attribute with the Id of the record being viewed."
+        },
+        {
+          "term": "setStorable",
+          "match": [
+            "setStorable()"
+          ],
+          "say": "An Aura action setting that lets the client cache answer a repeat call at once. The Apex method must be cacheable=true."
+        },
+        {
+          "term": "change handler",
+          "match": [
+            "change"
+          ],
+          "say": "An Aura handler with name=\"change\" that runs a controller action each time one attribute's value changes."
+        },
+        {
+          "term": "lightning__UrlAddressable",
+          "say": "An LWC target that lets the component be opened by URL with a standard__component page reference."
+        },
+        {
+          "term": "CurrentPageReference",
+          "say": "A wire adapter from lightning/navigation that gives the current page reference, including its state, like c__shipmentId."
+        },
+        {
+          "term": "VisualEditor.DynamicPickList",
+          "say": "An Apex class to extend for App Builder choices. It returns a default value and a list of values for a property."
+        }
+      ],
+      "check": [
+        "ui-x71",
+        "ui-q50",
+        "ui-x73"
       ]
     },
     {
@@ -1014,7 +1520,7 @@
             "`apex:actionSupport`: adds AJAX to a component's browser event, like `onchange`",
             "`apex:actionFunction`: makes a JS function that calls a controller action",
             "`apex:actionPoller`: calls an action on a timer",
-            "`apex:actionStatus`: shows a \"loading…\" indicator",
+            "`apex:actionStatus`: shows a \"loading…\" indicator. Link it with the action's `status=\"statusId\"` attribute",
             "`apex:actionRegion`: sends and checks only the fields inside it",
             "`rerender=\"id1,id2\"`: redraws only those components"
           ]
@@ -1115,6 +1621,101 @@
       ]
     },
     {
+      "id": "ui-16",
+      "title": "Visualforce wizards, uploads & static resources",
+      "minutes": 3,
+      "objective": "Keep data across Visualforce wizard pages, upload files, use Lightning Message Service from Visualforce, and package static resources with the right limits, names and cache settings.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "A few Visualforce jobs break the usual rules. A wizard keeps its data across pages only if you don't redirect. A file upload needs a full page post, not a partial refresh. Visualforce joins Lightning Message Service with its own syntax. And static resources have size limits, naming rules and a cache setting."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a bank counter",
+          "body": "Think of it like **filling in forms at a bank counter**. Stay at the same counter, with the same clerk, and your papers stay on the desk. Walk out and queue again, and you start over with a blank form. A redirect is walking out."
+        },
+        {
+          "type": "code",
+          "title": "Multi-page wizards",
+          "lang": "apex",
+          "code": "public PageReference next() {\n  PageReference p = Page.WizardStep2;\n  p.setRedirect(false);   // the default: keep view state\n  return p;\n}",
+          "body": "Pages that share **the same controller** (and extensions) and move with `setRedirect(false)` keep the controller and its view state, so step 1's values are still there on step 2. `setRedirect(true)` makes the browser send a fresh request: a new controller, and the values are gone."
+        },
+        {
+          "type": "text",
+          "title": "File uploads need a full post",
+          "body": "`apex:inputFile` sends the file in a normal form post. It **can't** work with a button or action that has `rerender`, because a partial refresh can't carry a file. Remove `rerender` and let the page reload. Mark the file's `Blob` variable `transient`, so a big file isn't kept in view state."
+        },
+        {
+          "type": "code",
+          "title": "LMS in Visualforce",
+          "lang": "html",
+          "code": "<script>\n  var CHANNEL = \"{!$MessageChannel.Record_Selected__c}\";\n  var sub = sforce.one.subscribe(CHANNEL, function (msg) {\n    // use msg.recordId\n  }, { scope: \"APPLICATION\" });\n  // send: sforce.one.publish(CHANNEL, { recordId: id });\n</script>",
+          "body": "Visualforce gets the channel with `$MessageChannel` and uses `sforce.one.publish()`, `sforce.one.subscribe()` and `sforce.one.unsubscribe()`. It works in Lightning Experience on desktop. In the Salesforce mobile app, LMS works for Aura and LWC only, not Visualforce."
+        },
+        {
+          "type": "list",
+          "title": "Static resources",
+          "items": [
+            "Up to **5 MB** each, and **250 MB** per org",
+            "Name: letters, numbers and underscores, starting with a letter; no `__` or ending `_`; unique",
+            "Cache Control **Private**: cached for one user's session",
+            "Cache Control **Public**: shared; once cached, anyone online can reach it, even signed-out visitors",
+            "DX project: each resource sits in `staticresources` with a `.resource-meta.xml`; no subfolders of your own"
+          ]
+        },
+        {
+          "type": "trap",
+          "body": "**An LWC template can't load a library with a `<script>` tag**, however small. Import the resource URL and call `loadScript()`. In Visualforce, use `{!$Resource.mapLib}`, and for a file inside a zip, `{!URLFOR($Resource.mapLib, 'js/map.js')}`."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**\"Same controller, no redirect, no rerender on upload.\"** Wizards keep data with `setRedirect(false)`. `apex:inputFile` needs a full post. Visualforce speaks LMS through `$MessageChannel` and `sforce.one`, but not in the mobile app. Static resources: 5 MB each, 250 MB per org; Public cache is open to anyone."
+        }
+      ],
+      "terms": [
+        {
+          "term": "setRedirect",
+          "match": [
+            "setRedirect(false)",
+            "setRedirect(true)"
+          ],
+          "say": "A PageReference method. true makes the browser load the page fresh, losing view state; false, the default, keeps the controller between pages."
+        },
+        {
+          "term": "apex:inputFile",
+          "say": "A Visualforce component for uploading a file into a Blob. It needs a full page post, so it can't be used with rerender."
+        },
+        {
+          "term": "$MessageChannel",
+          "say": "A Visualforce global for a Lightning message channel. Pass it to sforce.one.publish or subscribe."
+        },
+        {
+          "term": "sforce.one",
+          "match": [
+            "sforce.one.publish()"
+          ],
+          "say": "A JavaScript object in Visualforce pages shown inside Lightning. It has publish, subscribe and unsubscribe for Lightning Message Service."
+        },
+        {
+          "term": "Cache Control",
+          "say": "A static resource setting. Private caches only for the current user's session; Public shares the cached file, even with signed-out visitors."
+        },
+        {
+          "term": "view state",
+          "say": "The hidden, encrypted data a Visualforce form carries between requests, like controller values. Its limit is 170 KB."
+        }
+      ],
+      "check": [
+        "ui-x75",
+        "ui-x78",
+        "ui-x19"
+      ]
+    },
+    {
       "id": "ui-10",
       "title": "UI security: XSS, CSP, LWS & FLS",
       "minutes": 4,
@@ -1156,7 +1757,7 @@
         {
           "type": "text",
           "title": "CSP in Lightning",
-          "body": "Lightning pages enforce **Content Security Policy (CSP)**, a rule list of what may load. Inline `<script>` tags and CDN scripts are blocked. Upload libraries as a **static resource** (5 MB each, 250 MB per org). Load them with `loadScript` / `loadStyle` from `lightning/platformResourceLoader`. To `fetch()` an outside API, add its domain as a **Trusted URL**."
+          "body": "Lightning pages enforce **Content Security Policy (CSP)**, a rule list of what may load. Inline `<script>` tags and CDN scripts are blocked. Upload libraries as a **static resource** (5 MB each, 250 MB per org). Load them with `loadScript` / `loadStyle` from `lightning/platformResourceLoader`. To `fetch()` an outside API, add its domain as a **Trusted URL** with `connect-src` ticked, which allows script connections to it."
         },
         {
           "type": "text",
@@ -1244,6 +1845,102 @@
         "ui-q37",
         "ui-q38",
         "ui-q40"
+      ]
+    },
+    {
+      "id": "ui-17",
+      "title": "Security beyond XSS: injection, access & redirects",
+      "minutes": 3,
+      "objective": "Protect UI code and the Apex behind it from SOQL injection, missing class access and open redirects, allow outside connections, and show user text safely.",
+      "cards": [
+        {
+          "type": "text",
+          "title": "In plain words",
+          "body": "Escaping stops scripts, but three more holes matter. **SOQL injection**: user text changes your query. **Missing class access**: users can't run the Apex behind a component. **Open redirect**: your page sends users to any site a URL parameter names. Each one has a standard fix."
+        },
+        {
+          "type": "tip",
+          "title": "Think of it like a sealed envelope",
+          "body": "Think of it like **a mail room**. A bind variable is a sealed envelope: whatever is inside is only a letter, never new orders for the clerk. Gluing user text into a query is letting a stranger scribble on the clerk's instructions."
+        },
+        {
+          "type": "code",
+          "title": "Stop SOQL injection",
+          "lang": "apex",
+          "code": "// Unsafe: the user's text becomes part of the query\nString q = 'SELECT Id FROM Account WHERE Name LIKE \\'%' + term + '%\\'';\nList<Account> bad = Database.query(q);\n\n// Safe: a bind variable keeps it as data\nString pattern = '%' + term + '%';\nList<Account> good = [SELECT Id FROM Account WHERE Name LIKE :pattern];",
+          "body": "Text like `x' OR Name != '` would rewrite the unsafe query. A **bind variable** (`:pattern`) always treats the value as data. Binds also work in dynamic SOQL. Last resort: `String.escapeSingleQuotes(term)`. Encoding in the browser or adding `with sharing` doesn't stop injection."
+        },
+        {
+          "type": "text",
+          "title": "Users need the Apex class",
+          "body": "An `@AuraEnabled` method runs only if the user has **Apex Class Access** to its class, from a permission set or profile. Without it, users get an access error, even when they can read the records. Sharing and object permissions are separate checks. Grant the class in a permission set."
+        },
+        {
+          "type": "code",
+          "title": "Stop open redirects",
+          "lang": "apex",
+          "code": "String ret = ApexPages.currentPage().getParameters().get('retURL');\n// Only local paths: one '/' at the start, never '//'\nif (String.isBlank(ret) || !ret.startsWith('/') || ret.startsWith('//')) {\n  ret = '/lightning/page/home';\n}\nreturn new PageReference(ret);",
+          "body": "An **open redirect** sends users to whatever URL a parameter names, so a phishing link can start on your trusted domain. Accept only local paths that start with a single `/`, else use a fixed page. `//evil.com` starts with a slash too, so reject it. Encoding or escaping the value doesn't help."
+        },
+        {
+          "type": "list",
+          "title": "Show user text safely in LWC",
+          "items": [
+            "`{comment}` in a template is **escaped**: any markup shows as plain text",
+            "`lightning-formatted-rich-text` keeps safe formatting and strips scripts and unsafe tags",
+            "`innerHTML` skips the template's escaping, and `lwc:dom=\"manual\"` cleans nothing; keep user text out of both",
+            "Check URLs that come from users before binding them to `href`"
+          ]
+        },
+        {
+          "type": "text",
+          "title": "Calling outside sites",
+          "body": "Lightning's **Content Security Policy (CSP)** lists what a page may load or connect to. To `fetch()` an outside API from a component, add the site as a **Trusted URL** with `connect-src` ticked: that directive allows script connections to it. Others allow images (`img-src`), styles, fonts or frames. Remote Site Settings are for Apex callouts, not the browser."
+        },
+        {
+          "type": "trap",
+          "body": "**`with sharing` isn't a fix for everything.** It only limits which records a query returns. It doesn't stop injection, doesn't check field access, and doesn't grant Apex Class Access. Each hole needs its own fix: bind variables, `WITH USER_MODE`, and a permission set."
+        },
+        {
+          "type": "tip",
+          "title": "Remember it",
+          "body": "**\"Bind it, grant it, pin it.\"** Bind user text with `:variable`. Grant Apex Class Access in a permission set. Pin redirects to local paths starting with one `/`. Show user text through template binding or `lightning-formatted-rich-text`. Browser calls out need a Trusted URL with `connect-src`."
+        }
+      ],
+      "terms": [
+        {
+          "term": "SOQL injection",
+          "say": "An attack where text a user types changes a SOQL (Salesforce Object Query Language) query, for example to read more records. Bind variables stop it."
+        },
+        {
+          "term": "bind variable",
+          "say": "An Apex variable used in a query with a colon, like :pattern. Its value is always treated as data, never as part of the query."
+        },
+        {
+          "term": "Apex Class Access",
+          "say": "A permission, set in a permission set or profile, that lets users run a class's methods, including @AuraEnabled ones."
+        },
+        {
+          "term": "open redirect",
+          "say": "A page that sends users to any URL given in a parameter. Attackers use it to make a harmful link look trusted."
+        },
+        {
+          "term": "connect-src",
+          "say": "A Content Security Policy directive on a Trusted URL. It lets component JavaScript, like fetch(), connect to that site."
+        },
+        {
+          "term": "lightning-formatted-rich-text",
+          "say": "A base component that shows rich text with safe formatting and removes scripts and unsafe tags."
+        },
+        {
+          "term": "CSP",
+          "say": "Short for Content Security Policy. The browser rule list of what a Lightning page may load or connect to."
+        }
+      ],
+      "check": [
+        "ui-x81",
+        "ui-x82",
+        "ui-q53"
       ]
     }
   ],
@@ -1412,6 +2109,131 @@
       "id": "ui-f33",
       "front": "How do you stop `updateRecord` from overwriting someone else's newer save?",
       "back": "Pass `clientOptions` `{ ifUnmodifiedSince: lastModifiedDate }`, with `LastModifiedDate` read through a wire adapter. If the record changed since, the update fails."
+    },
+    {
+      "id": "ui-f34",
+      "front": "How do you create a record with LDS in JavaScript?",
+      "back": "`createRecord({ apiName: 'Task', fields: {...} })` from `lightning/uiRecordApi`. One object with `apiName` and `fields`; it returns a promise with the new record."
+    },
+    {
+      "id": "ui-f35",
+      "front": "What must `updateRecord` get to know which record to change?",
+      "back": "The record's `Id` inside `fields`: `updateRecord({ fields: { Id: this.recordId, Status__c: 'Done' } })`. No `apiName`."
+    },
+    {
+      "id": "ui-f36",
+      "front": "Which LDS adapter reads an account's Contacts, with no Apex?",
+      "back": "`getRelatedListRecords` from `lightning/uiRelatedListApi`, with `parentRecordId: '$recordId'`, `relatedListId: 'Contacts'` and fields like `Contact.Name`."
+    },
+    {
+      "id": "ui-f37",
+      "front": "Is `error.body` an array or an object?",
+      "back": "An array for UI API reads like `getRecord`. An object for UI API writes like `createRecord`, for Apex and for network errors. Check `Array.isArray(error.body)` first."
+    },
+    {
+      "id": "ui-f38",
+      "front": "How do you stop a type-ahead from calling Apex on every key?",
+      "back": "Debounce: on each key, `clearTimeout` the old timer and `setTimeout` a new one, about 300 ms. Only the last timer fires, so you make one call per pause."
+    },
+    {
+      "id": "ui-f39",
+      "front": "How does `lightning-datatable` load 50,000 rows without freezing?",
+      "back": "It doesn't load them at once. Set `enable-infinite-loading` and handle `onloadmore` to fetch the next page, set `is-loading` meanwhile, and add rows as a new array."
+    },
+    {
+      "id": "ui-f40",
+      "front": "Does `display: none` stop a heavy child component from loading?",
+      "back": "No. It is still created and loads its data. Only `lwc:if` set to false skips creating it. Also load big libraries with `loadScript()` on first use."
+    },
+    {
+      "id": "ui-f41",
+      "front": "What is Lightning Inspector?",
+      "back": "A Chrome DevTools extension from Salesforce. It shows the Aura component tree, server actions with timings, events and storage, so you can find slow parts without changing code."
+    },
+    {
+      "id": "ui-f42",
+      "front": "Continuation start method is `cacheable=true`. What about its callback?",
+      "back": "It must be `cacheable=true` too, or the call throws an exception. Write `@AuraEnabled(continuation=true cacheable=true)`, with a space, not a comma."
+    },
+    {
+      "id": "ui-f43",
+      "front": "When can you use `this.refs.chart`?",
+      "back": "Only after the template renders: in `renderedCallback()` or an event handler. In the `constructor()` or `connectedCallback()` it's undefined. `lwc:ref` isn't allowed inside loops."
+    },
+    {
+      "id": "ui-f44",
+      "front": "A public property has a getter and a setter. Where does `@api` go?",
+      "back": "On only one of them, by convention the getter. Keep the value in a private field like `_amount`. `@api` on both fails to save."
+    },
+    {
+      "id": "ui-f45",
+      "front": "`this.addEventListener` or `this.template.addEventListener` for child events?",
+      "back": "`this.template`: the shadow root, where your template's children live. A bubbling event that isn't `composed` stops there and never reaches the host (`this`)."
+    },
+    {
+      "id": "ui-f46",
+      "front": "A child's event reaches the parent. What is `event.target`?",
+      "back": "The child's host element, like `c-order-row`, never an element inside it. LWC retargets events so the child's insides stay hidden."
+    },
+    {
+      "id": "ui-f47",
+      "front": "Two panels must stack on phones and sit side by side on desktop. How?",
+      "back": "`lightning-layout` with `multiple-rows`, and each item `size=\"12\"` plus `medium-device-size=\"6\"`. Device sizes only work when `size` is set."
+    },
+    {
+      "id": "ui-f48",
+      "front": "What does `@salesforce/client/formFactor` return for a phone?",
+      "back": "`Small`. Desktop is `Large` and tablet `Medium`. `PHONE` is Aura's `$Browser.formFactor` value, not LWC's."
+    },
+    {
+      "id": "ui-f49",
+      "front": "`window.confirm()` stopped working in Lightning. What replaces it?",
+      "back": "`LightningConfirm.open({ message, label })` from `lightning/confirm`. It returns a promise that resolves to true or false. Also `LightningAlert` and `LightningPrompt`."
+    },
+    {
+      "id": "ui-f50",
+      "front": "Which two interfaces let an Aura component sit on a record page and know its record?",
+      "back": "`flexipage:availableForRecordHome` to be placed there, and `force:hasRecordId` to get `v.recordId`."
+    },
+    {
+      "id": "ui-f51",
+      "front": "How does an Aura component react whenever one attribute changes?",
+      "back": "`<aura:handler name=\"change\" value=\"{!v.accountId}\" action=\"{!c.onIdChange}\"/>`. `init` runs only once."
+    },
+    {
+      "id": "ui-f52",
+      "front": "How do you open an LWC by URL and pass it an Id?",
+      "back": "Give it the `lightning__UrlAddressable` target. Navigate with `standard__component`, `componentName: 'c__name'` and state keys with a prefix, like `c__shipmentId`. Read them from `CurrentPageReference`."
+    },
+    {
+      "id": "ui-f53",
+      "front": "How does App Builder show a picklist filled from Apex?",
+      "back": "A `<property>` with `datasource=\"apex://ClassName\"`. The class extends `VisualEditor.DynamicPickList` and returns `getDefaultValue()` and `getValues()`."
+    },
+    {
+      "id": "ui-f54",
+      "front": "Why does a Visualforce wizard lose step 1's values?",
+      "back": "The action used `setRedirect(true)`, which starts a fresh request and a new controller. Share one controller and keep `setRedirect(false)` to keep view state."
+    },
+    {
+      "id": "ui-f55",
+      "front": "Static resource limits and Public cache?",
+      "back": "5 MB each, 250 MB per org. Cache Control Public shares the cached file, so anyone on the internet can reach it, even signed-out visitors."
+    },
+    {
+      "id": "ui-f56",
+      "front": "Best fix for SOQL injection?",
+      "back": "Use a bind variable: `WHERE Name LIKE :pattern`. The value is treated as data. `String.escapeSingleQuotes()` is a last resort; `with sharing` doesn't help."
+    },
+    {
+      "id": "ui-f57",
+      "front": "Users get an error calling an `@AuraEnabled` method. Admins don't. Why?",
+      "back": "The users lack Apex Class Access to the class. Grant it in a permission set or profile. Sharing and object access are separate checks."
+    },
+    {
+      "id": "ui-f58",
+      "front": "How do you fix an open redirect from `retURL`?",
+      "back": "Accept only local paths starting with one `/` (not `//`), and fall back to a fixed page. Encoding or escaping the value doesn't fix it."
     }
   ],
   "questions": [
@@ -2425,7 +3247,7 @@
     },
     {
       "id": "ui-x3",
-      "lesson": "ui-7",
+      "lesson": "ui-15",
       "difficulty": 3,
       "pack": "hard",
       "q": "A team is replacing an Aura `force:navigateToComponent` call. The target LWC, `c-shipment-detail`, has the `lightning__UrlAddressable` target, and it reads the shipment Id from the URL state. Clicking the button opens the component, but it always shows \"No shipment selected\". What is the cause?",
@@ -2554,7 +3376,7 @@
     },
     {
       "id": "ui-x8",
-      "lesson": "ui-6",
+      "lesson": "ui-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A developer wants a compact card layout for phone users of the Salesforce mobile app and the full table on desktop. Testers on phones always see the full table. What is the bug?",
@@ -2580,7 +3402,7 @@
     },
     {
       "id": "ui-x9",
-      "lesson": "ui-6",
+      "lesson": "ui-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "On a phone, the two panels below appear squeezed side by side instead of stacked. On desktops they should sit side by side at half width each. Which two changes fix the layout? (Choose 2)",
@@ -2638,7 +3460,7 @@
     },
     {
       "id": "ui-x11",
-      "lesson": "ui-6",
+      "lesson": "ui-14",
       "difficulty": 2,
       "pack": "hard",
       "q": "A Visualforce page styled with `apex:slds` shows a set of product tiles. Product owners want one tile per row on phones, two per row on tablets and three per row on desktops. Each tile is a div inside a parent div. Which classes should the developer use?",
@@ -2769,7 +3591,7 @@
     },
     {
       "id": "ui-x16",
-      "lesson": "ui-5",
+      "lesson": "ui-16",
       "difficulty": 3,
       "pack": "hard",
       "q": "A Visualforce page on an Account Lightning record page subscribes to a message channel that an LWC publishes on. The page updates correctly in Lightning Experience on desktop, but sales reps say it never updates in the Salesforce mobile app. What is the most likely reason?",
@@ -2847,7 +3669,7 @@
     },
     {
       "id": "ui-x19",
-      "lesson": "ui-10",
+      "lesson": "ui-16",
       "difficulty": 3,
       "pack": "hard",
       "q": "A team is planning how to package front-end assets (a 3 MB mapping library, icons and a stylesheet) as static resources for LWC, Aura and Visualforce pages, some of which are used on a public Experience Cloud site. Which two statements are true? (Choose 2)",
@@ -3298,7 +4120,7 @@
     },
     {
       "id": "ui-x36",
-      "lesson": "ui-3",
+      "lesson": "ui-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "A shipping-rate LWC uses a Continuation because the carrier API can take up to 40 seconds. The component wires `startRequest`. What happens when the component loads?",
@@ -3479,7 +4301,7 @@
     },
     {
       "id": "ui-x43",
-      "lesson": "ui-1",
+      "lesson": "ui-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "A child LWC must round the amount its parent passes in, every time the parent changes it. The developer writes the code below, and the component fails to save. What is the fix?",
@@ -3555,7 +4377,7 @@
     },
     {
       "id": "ui-q42",
-      "lesson": "ui-2",
+      "lesson": "ui-12",
       "difficulty": 2,
       "q": "A Quick Note button in an LWC on an Account page must create a Task related to the Account with Lightning Data Service and no Apex. Which call is correct?",
       "options": [
@@ -3728,7 +4550,7 @@
     },
     {
       "id": "ui-x51",
-      "lesson": "ui-1",
+      "lesson": "ui-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "A component's template has `<canvas lwc:ref=\"chart\"></canvas>`. Its `connectedCallback()` calls `this.refs.chart.getContext('2d')` and throws a `TypeError`. What should the developer do?",
@@ -3775,7 +4597,7 @@
     },
     {
       "id": "ui-x52",
-      "lesson": "ui-1",
+      "lesson": "ui-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A row of icon-only `lightning-button-icon` buttons (Edit, Delete) fails an accessibility review. Each row's status is also shown only as a red or green dot. Which two fixes are correct? (Choose 2)",
@@ -3828,7 +4650,7 @@
     },
     {
       "id": "ui-q45",
-      "lesson": "ui-2",
+      "lesson": "ui-12",
       "difficulty": 2,
       "q": "A Mark Done button runs `updateRecord({ fields: { Status__c: 'Done' } })`. The promise rejects every time. What is wrong?",
       "options": [
@@ -3851,7 +4673,7 @@
     },
     {
       "id": "ui-x54",
-      "lesson": "ui-2",
+      "lesson": "ui-12",
       "difficulty": 3,
       "pack": "hard",
       "q": "An LWC on the Account record page must list the account's Contacts with Name and Email, using Lightning Data Service and no Apex. Which wire is correct?",
@@ -3950,7 +4772,7 @@
     },
     {
       "id": "ui-x58",
-      "lesson": "ui-3",
+      "lesson": "ui-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "A type-ahead LWC calls an imperative Apex search on every keystroke. Fast typists cause many server calls and slow results. What is the recommended fix?",
@@ -3974,7 +4796,7 @@
     },
     {
       "id": "ui-x59",
-      "lesson": "ui-3",
+      "lesson": "ui-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "A `lightning-datatable` must let users browse up to 50,000 Cases. Loading all of them at once is very slow. Which approach fits best?",
@@ -4021,7 +4843,7 @@
     },
     {
       "id": "ui-x60",
-      "lesson": "ui-3",
+      "lesson": "ui-13",
       "difficulty": 3,
       "pack": "hard",
       "q": "A record page LWC is slow to open. It loads a 2 MB charting library and renders a chart tab that most users never open. Which two changes improve load time? (Choose 2)",
@@ -4048,7 +4870,7 @@
     },
     {
       "id": "ui-x61",
-      "lesson": "ui-4",
+      "lesson": "ui-14",
       "difficulty": 3,
       "pack": "hard",
       "q": "A delete button uses `if (window.confirm('Delete?'))`. In Chrome the prompt no longer appears in Lightning Experience, and nothing gets deleted. What should the developer use?",
@@ -4146,7 +4968,7 @@
     },
     {
       "id": "ui-x64",
-      "lesson": "ui-5",
+      "lesson": "ui-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "In `c-order-list`, a `<div onpick={handlePick}>` wraps many `<c-order-row>` elements. When a row's button is clicked, the row runs `this.dispatchEvent(new CustomEvent('pick', { bubbles: true }))`. How does `handlePick` know which row fired?",
@@ -4170,7 +4992,7 @@
     },
     {
       "id": "ui-x65",
-      "lesson": "ui-5",
+      "lesson": "ui-11",
       "difficulty": 3,
       "pack": "hard",
       "q": "`c-wizard` wants one listener for `step` events fired by child components in its own template. Its `connectedCallback()` runs `this.addEventListener('step', this.handleStep)`. Children dispatch with `bubbles: true` only. Why does the handler never run?",
@@ -4268,7 +5090,7 @@
     },
     {
       "id": "ui-x68",
-      "lesson": "ui-6",
+      "lesson": "ui-15",
       "difficulty": 3,
       "pack": "hard",
       "q": "Admins must pick a Region for a component in Lightning App Builder. The list of regions comes from a custom metadata type. Which setup works?",
@@ -4363,7 +5185,7 @@
     },
     {
       "id": "ui-x71",
-      "lesson": "ui-7",
+      "lesson": "ui-15",
       "difficulty": 3,
       "pack": "hard",
       "q": "An Aura component must be placeable on Account record pages in Lightning App Builder and must read the current record's Id. Which two interfaces should it implement? (Choose 2)",
@@ -4414,7 +5236,7 @@
     },
     {
       "id": "ui-q50",
-      "lesson": "ui-7",
+      "lesson": "ui-15",
       "difficulty": 2,
       "q": "An Aura component calls `getRegions`, an `@AuraEnabled(cacheable=true)` Apex method, every time it loads. The list rarely changes. How can it show cached results right away?",
       "options": [
@@ -4437,7 +5259,7 @@
     },
     {
       "id": "ui-x73",
-      "lesson": "ui-7",
+      "lesson": "ui-15",
       "difficulty": 3,
       "pack": "hard",
       "q": "An Aura component must react every time its `v.accountId` attribute changes, including when the parent sets it later. Which markup fits?",
@@ -4488,7 +5310,7 @@
     },
     {
       "id": "ui-x75",
-      "lesson": "ui-8",
+      "lesson": "ui-16",
       "difficulty": 3,
       "pack": "hard",
       "q": "A three-page Visualforce wizard shares one custom controller. Step 1 calls the `next()` method below. On step 2, the values entered on step 1 are gone. Which line causes this?",
@@ -4608,7 +5430,7 @@
     },
     {
       "id": "ui-x78",
-      "lesson": "ui-9",
+      "lesson": "ui-16",
       "difficulty": 3,
       "pack": "hard",
       "q": "An upload page has `<apex:inputFile value=\"{!doc.Body}\"/>` and an `apex:commandButton` with `rerender=\"msgs\"`. Clicking Upload fails with an error about `apex:inputFile`. What is the fix?",
@@ -4680,7 +5502,7 @@
     },
     {
       "id": "ui-x81",
-      "lesson": "ui-10",
+      "lesson": "ui-17",
       "difficulty": 3,
       "pack": "hard",
       "q": "A security review flags this method, which a search LWC calls with the user's text. What is the best fix?",
@@ -4706,7 +5528,7 @@
     },
     {
       "id": "ui-x82",
-      "lesson": "ui-10",
+      "lesson": "ui-17",
       "difficulty": 3,
       "pack": "hard",
       "q": "A new LWC works for admins, but sales users get an error saying they don't have access to the Apex class. The class is `with sharing`, and the users can read the objects. What should the developer do?",
@@ -4730,7 +5552,7 @@
     },
     {
       "id": "ui-x83",
-      "lesson": "ui-10",
+      "lesson": "ui-17",
       "difficulty": 3,
       "pack": "hard",
       "q": "A team reviews how its LWCs show text that users typed. Which two statements are true? (Choose 2)",
@@ -4757,7 +5579,7 @@
     },
     {
       "id": "ui-q53",
-      "lesson": "ui-10",
+      "lesson": "ui-17",
       "difficulty": 2,
       "q": "After saving, a Visualforce controller sends users to the URL in the `retURL` page parameter. A review flags an open redirect. What is the best fix?",
       "options": [
@@ -4777,6 +5599,29 @@
         "The redirect flag doesn't check where the URL points."
       ],
       "source": "Secure Coding Guide: Open Redirect"
+    },
+    {
+      "id": "ui-q54",
+      "lesson": "ui-13",
+      "difficulty": 2,
+      "q": "Users say an Aura-heavy record page feels slow. Without changing any code, the developer wants to see which server actions run, how long each takes, and which component events fire. Which tool fits best?",
+      "options": [
+        "The Salesforce Lightning Inspector extension in Chrome DevTools, with its Actions and Event Log tabs",
+        "Apex debug logs at the FINEST level, which record how long each component takes to render",
+        "The Query Plan tool in the Developer Console, run once for every component on the page",
+        "Lightning Web Security's console, which lists each component's network calls and fired events"
+      ],
+      "answer": [
+        0
+      ],
+      "explain": "Lightning Inspector is a Chrome DevTools extension for Lightning pages. It shows the component tree, the server actions with their timings, and an event log, all without code changes.",
+      "wrong": [
+        "",
+        "Debug logs show server-side Apex, not browser rendering or component events.",
+        "The Query Plan tool tunes SOQL queries; it knows nothing about components or events.",
+        "Lightning Web Security isolates code in sandboxes; it has no console of calls and events."
+      ],
+      "source": "Lightning Aura Components Developer Guide: Salesforce Lightning Inspector Chrome Extension"
     }
   ]
 }

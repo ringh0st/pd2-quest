@@ -41,7 +41,7 @@ export function StyleQuiz({ then }) {
         </section>
         <p className="card tight small with-icon style-note">
           <Icon name="settings" />
-          <span>You can always change this later in <strong>Settings → Study profile</strong>, or retake these questions there.</span>
+          <span>You can change this any time in <strong>Settings → Study profile</strong>, or take this quiz again there.</span>
         </p>
         <button type="button" className="btn primary block big" onClick={() => done(style)}>Looks good <Icon name="next" /></button>
       </main>
