@@ -10,7 +10,7 @@ export const PARTS = [
   { id: 'visual', icon: 'glance', label: 'Tables and diagrams', hint: 'The idea at a glance, where a picture says it faster than words.' },
   { id: 'code', icon: 'code', label: 'Code to try', hint: 'Examples you can copy and run in your own org.' },
   { id: 'try', icon: 'hand', label: 'Try it yourself', hint: 'One tiny task per lesson to do in your own practice org.' },
-  { id: 'traps', icon: 'warn', label: 'Exam traps', hint: 'The mistakes the exam likes to test.' },
+  { id: 'traps', icon: 'warn', label: 'Exam traps and numbers', hint: 'The mistakes and the limits the exam likes to test.' },
   { id: 'summary', icon: 'idea', label: 'Remember it', hint: 'One line to keep in your head.' },
 ];
 /** Parts that teach: at least one of them always stays on. */
@@ -49,6 +49,8 @@ export function roleOf(card, index, cards) {
   if (card.type === 'diagram') return 'visual';
   if (card.type === 'code') return 'code';
   if (card.type === 'trap') return 'traps';
+  // Lists of limits are exam facts: they go with the traps, so a short style still shows them
+  if (card.type === 'list' && /\blimits\b|^the numbers\b/i.test(t)) return 'traps';
   if (t === 'Remember it') return 'summary';
   return 'explain';
 }
@@ -80,7 +82,7 @@ export const STYLE_QUIZ = [
     answers: [
       { id: 'story', icon: 'sparkles', text: 'A story or a picture', set: { story: true, visual: true } },
       { id: 'clear', icon: 'chat', text: 'A clear, short explanation', set: { story: false, explain: true, visual: true } },
-      { id: 'doing', icon: 'code', text: 'Trying it myself', set: { code: true, try: true, visual: false } },
+      { id: 'doing', icon: 'code', text: 'Trying it myself', set: { code: true, try: true } },
     ],
   },
   {
@@ -101,7 +103,7 @@ export const STYLE_QUIZ = [
     id: 'known', ask: 'How well do you know this topic already?',
     answers: [
       { id: 'new', icon: 'leaf', text: 'It’s new to me', set: { explain: true } },
-      { id: 'used', icon: 'muscle', text: 'I’ve used it before', set: { story: false } },
+      { id: 'used', icon: 'muscle', text: 'I’ve used it before', set: {} },
     ],
   },
 ];
@@ -115,5 +117,14 @@ export function styleFromAnswers(answers) {
   }
   // "Just what I need" keeps code for people who learn by doing
   if (answers?.amount === 'needed' && answers?.helps === 'doing') s.code = true;
+  // "I've used it before" drops the stories, unless a story or picture is what helps this learner most:
+  // the first answer is the one about how they learn, so a later one never undoes it
+  if (answers?.known === 'used' && answers?.helps !== 'story') s.story = false;
   return normalizeStyle(s);
+}
+
+/** What a style shows and hides, as part labels, for a plain sentence on the quiz result. */
+export function styleSummary(style) {
+  const s = normalizeStyle(style);
+  return { shown: PARTS.filter((p) => s[p.id]).map((p) => p.label), hidden: PARTS.filter((p) => !s[p.id]).map((p) => p.label) };
 }

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { getState, updateSettings } from '../state/store.js';
-import { STYLE_QUIZ, styleFromAnswers, normalizeStyle, styleName } from '../engine/lessonStyle.js';
+import { STYLE_QUIZ, styleFromAnswers, normalizeStyle, styleName, styleSummary } from '../engine/lessonStyle.js';
 import { LessonStyleEditor } from '../components/style/LessonStyleEditor.jsx';
 import { replace } from '../hooks/useRoute.js';
 import { useReducedMotion } from '../hooks/useMotionPrefs.js';
@@ -35,6 +35,13 @@ export function StyleQuiz({ then }) {
           <HeroArt kind="plan" size={72} />
           <h1>Your lesson style: {styleName(style)}</h1>
           <p className="muted">This is how your lessons will look. Switch anything on or off.</p>
+          {(() => { const { shown, hidden } = styleSummary(style); return (
+            <p className="small style-summary">
+              <strong>You’ll see:</strong> {shown.join(', ')}.
+              {hidden.length > 0 && <> <strong>Hidden:</strong> {hidden.join(', ')}.</>}
+              {style.quizFirst && <> Each lesson starts with a quick guess that never counts against you.</>}
+            </p>
+          ); })()}
         </div>
         <section className="card stack">
           <LessonStyleEditor style={style} onChange={setStyle} />
