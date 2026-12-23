@@ -101,6 +101,7 @@ export function World({ id }) {
         <div className="row world-actions">
           <a className="btn small grow" href={`#/sprint?section=${sec.id}`} onClick={() => sfx.tap()}><Icon name="bolt" /> Practice</a>
           <a className="btn small grow" href={`#/cards?section=${sec.id}`} onClick={() => sfx.tap()}><Icon name="cards" /> Cards</a>
+          <a className="btn small grow" href={`#/knowledge/${sec.id}`} onClick={() => sfx.tap()}><Icon name="mindmap" /> My map</a>
           {!s.placements?.[sec.id] && <a className="btn small grow" href={`#/placement/${sec.id}`} onClick={() => sfx.tap()}><Icon name="target" /> Skip what I know</a>}
         </div>
       </div>

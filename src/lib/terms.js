@@ -2,6 +2,9 @@
 // when tapped, a short, very simple meaning shows under the card.
 // Data: lesson.terms = [{ term, match: ['CRUD', ...], say: '...' }]
 
+/** A card's texts in reading order, the way the lesson draws them (code last). */
+export const cardTextsOf = (card) => [card.type !== 'code' ? card.body : null, ...(card.items ?? []).map((it) => (typeof it === 'string' ? it : null)), card.type === 'code' ? card.body : null];
+
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** A matcher for one lesson's terms, or null when it has none. */

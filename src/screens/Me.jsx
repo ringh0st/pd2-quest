@@ -20,6 +20,7 @@ import { ShareApp } from '../components/ShareApp.jsx';
 import { AccountCard } from '../components/account/AccountCard.jsx';
 import { MessagesCard } from '../components/MessagesCard.jsx';
 import { NotebookCard } from '../components/notebook/NotebookCard.jsx';
+import { KnowledgeMapCard } from '../components/knowledge/KnowledgeMapCard.jsx';
 import { MemoryCard } from '../components/game/MemoryCard.jsx';
 import { TopPromo } from '../components/game/TopPromo.jsx';
 import { hasBackend } from '../lib/backend.js';
@@ -71,6 +72,7 @@ export function Me() {
       </div>
 
       <NotebookCard />
+      <KnowledgeMapCard />
       <MemoryCard />
       {hasBackend() && <TopPromo />}
       <MessagesCard />

@@ -32,6 +32,7 @@ const WritingDesk = screen(() => import('./screens/WritingDesk.jsx'), 'WritingDe
 const Top = screen(() => import('./screens/Top.jsx'), 'Top');
 const Inbox = screen(() => import('./screens/Inbox.jsx'), 'Inbox');
 const PlaygroundScreen = screen(() => import('./screens/PlaygroundScreen.jsx'), 'PlaygroundScreen');
+const KnowledgeMap = screen(() => import('./screens/KnowledgeMap.jsx'), 'KnowledgeMap');
 import { Play } from './screens/Play.jsx';
 import { THEMES } from './game/economy.js';
 import { Lesson } from './screens/Lesson.jsx';
@@ -104,6 +105,7 @@ function Screen({ route }) {
     case 'exam': return <Exam />;
     case 'me': return <Me />;
     case 'notebook': return <Notebook />;
+    case 'knowledge': return <KnowledgeMap world={b} lesson={route.parts[2]} key={route.path} />;
     case 'settings': return <Settings />;
     case 'resources': return <Resources />;
     case 'playground': return <PlaygroundScreen />;
@@ -122,7 +124,7 @@ function Screen({ route }) {
 const TITLES = {
   '': 'Home', map: 'Adventure map', learn: 'Adventure map', world: 'World', section: 'World', play: 'Level', shop: 'Shop', bolt: 'Daily Bolt',
   lesson: 'Lesson', sprint: 'Practice sprint', cards: 'Flashcards', exam: 'Exam simulator', me: 'Me', settings: 'Settings',
-  resources: 'Resources', welcome: 'Welcome', style: 'Lesson style', notebook: 'My notebook', placement: 'Placement', plan: 'Study plan', playground: 'Playground', inbox: 'Feedback inbox', top: 'Top players', write: 'Writing desk',
+  resources: 'Resources', welcome: 'Welcome', style: 'Lesson style', notebook: 'My notebook', knowledge: 'Knowledge map', placement: 'Placement', plan: 'Study plan', playground: 'Playground', inbox: 'Feedback inbox', top: 'Top players', write: 'Writing desk',
 };
 
 /** On every screen change: a page title for the tab/screen reader, and focus on the new screen's heading. */

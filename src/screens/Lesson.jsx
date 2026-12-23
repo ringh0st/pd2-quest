@@ -8,7 +8,7 @@ import { CodeBlock } from '../components/CodeBlock.jsx';
 import { PracticeRunner } from '../components/PracticeRunner.jsx';
 import { Rich } from '../lib/rich.jsx';
 import { TryCard } from '../components/lesson/TryCard.jsx';
-import { termMatcher, firstMentions } from '../lib/terms.js';
+import { termMatcher, firstMentions, cardTextsOf } from '../lib/terms.js';
 import { go } from '../hooks/useRoute.js';
 import { useReducedMotion } from '../hooks/useMotionPrefs.js';
 import { useSwipe } from '../hooks/useSwipe.js';
@@ -57,7 +57,6 @@ function cardLabel(card) {
 }
 
 /** The texts on a card that can hold key terms, in the order the card shows them. */
-const cardTextsOf = (card) => [card.type !== 'code' ? card.body : null, ...(card.items ?? []).map((it) => (typeof it === 'string' ? it : null)), card.type === 'code' ? card.body : null];
 
 /** What a lesson card shows. `glossary(owner)` marks key terms in each text; `tools` sits in the corner. */
 export function CardContent({ card, glossary = () => undefined, tools, place }) {
@@ -202,6 +201,7 @@ export function Lesson({ id, startCard }) {
         detail={summary.total ? `${summary.firstRight}/${summary.total} right on first try${summary.firstRight === summary.total ? '' : ' · misses come back for review'}` : null}
         next={nextLevelAfter(lesson.id)}
         onRetry={restart}
+        mapLink={summary.firstTime && lesson.terms?.length ? `#/knowledge/${sec.id}/${lesson.id}` : null}
       />
     );
   }

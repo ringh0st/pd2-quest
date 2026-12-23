@@ -17,7 +17,7 @@ import { BreakCard } from '../BreakCard.jsx';
 import { exam } from '../../data/index.js';
 import { RewardCoins } from './RewardCoins.jsx';
 
-export function WinScreen({ kind, title, stars, prevStars = 0, coins = 0, xp = 0, detail, next, worldId, onRetry }) {
+export function WinScreen({ kind, title, stars, prevStars = 0, coins = 0, xp = 0, detail, next, worldId, onRetry, mapLink }) {
   const reduced = useReducedMotion();
   const { celebrate, announce } = useFeedback();
   const won = stars > 0;
@@ -68,6 +68,11 @@ export function WinScreen({ kind, title, stars, prevStars = 0, coins = 0, xp = 0
             {coins > 0 && <RewardCoins coins={coins} delay={1650} />}
             {xp > 0 && <span className="chip primary">+{xp} XP</span>}
           </motion.div>
+        )}
+        {won && mapLink && (
+          <motion.a className="km-added" href={mapLink} initial={reduced ? false : { opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 2, type: 'spring', stiffness: 380, damping: 20 }}>
+            <Icon name="mindmap" /> Added to your knowledge map <Icon name="chevron" />
+          </motion.a>
         )}
         <p className="muted small">“{zapSays(!won ? 'lose' : stars === 3 ? 'win' : 'okwin', Math.random, exam.zap)}”</p>
         <BreakCard />
