@@ -23,6 +23,8 @@ import { Segmented } from '../components/Controls.jsx';
 import { Icon } from '../components/icons/Icon.jsx';
 import { HeroArt } from '../components/art/HeroArt.jsx';
 import { saveExamSession, loadExamSession, clearExamSession } from '../state/examSession.js';
+import { packAnswers } from '../engine/examInsight.js';
+import { ExamInsight } from '../components/exam/ExamInsight.jsx';
 import { scrollToTop } from '../lib/scroller.js';
 
 const LETTERS = 'ABCDEF';
@@ -119,7 +121,7 @@ export function Exam() {
       </a>
       {last && (
         <div className="card stack-s">
-          <strong>Recent attempts</strong>
+          <div className="spread"><strong>Recent attempts</strong><a className="small" href="#/exam/history">See all and your progress <Icon name="chevron" size="0.9em" /></a></div>
           <ul className="list-plain small">
             {history.slice(-5).reverse().map((h) => (
               <li key={h.at} className="spread">
@@ -247,7 +249,10 @@ function ExamRun({ run, onSubmit, onLeave, onDiscard }) {
     if (xp) earn(xp);
     const seconds = Math.round(activeMs.current / 1000);
     const res = { at: Date.now(), score, total: questions.length, right, answered, bySection: per, seconds, xp, timed, mode: run.modeId };
-    if (counts) recordExam({ at: res.at, score, total: res.total, bySection: per, timed, mode: run.modeId });
+    // Each question's result and whether its lesson was done before the exam began (engine/examInsight.js)
+    const qs = packAnswers(review, getState().lessons, run.startedAt ?? res.at);
+    if (counts) recordExam({ at: res.at, score, total: res.total, bySection: per, timed, mode: run.modeId, label: run.label, seconds, qs });
+    res.qs = qs;
     onSubmit({ ...res, review });
   }, [questions, answers, answered, timed, run.modeId, onSubmit]);
 
@@ -399,6 +404,8 @@ function ExamResult({ result, onClose }) {
           </ul>
         </div>
       )}
+
+      <ExamInsight rows={result.qs} score={result.score} />
 
       <div className="card stack">
         <strong>By section</strong>

@@ -48,7 +48,7 @@ export function initialState() {
     dailyGoal: 50,
     today: { day: dayKey(), xp: 0, answered: 0, goalHit: false },
     history: {},          // day -> xp
-    exams: [],            // { at, score, total, bySection }
+    exams: [],            // { at, score, total, bySection, timed, mode, label, seconds, qs: [[questionId, 1|0|-1, studied 1|0]] }
     bestCombo: 0,
     examDate: '',
     examOutcome: '',      // '' | 'passed' (set after the exam date)
@@ -403,7 +403,7 @@ export function checkBadges(ctx) {
 }
 
 export function recordExam(result) {
-  setState((s) => ({ ...s, exams: [...s.exams, result].slice(-20) }));
+  setState((s) => ({ ...s, exams: [...s.exams, result].slice(-40) }));
 }
 
 export function updateSettings(patch) {

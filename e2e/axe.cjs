@@ -6,7 +6,7 @@ const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const BASE = process.env.E2E_BASE || 'http://localhost:4173/';
 (async () => {
   const S = (await trackSections())[0]; // the exam's first section
-  const ROUTES = ['', 'map', `world/${S}`, `lesson/${S}-1`, `play/${S}-hard-1`, 'sprint', 'cards', 'exam', 'me', 'settings', 'style', 'notebook', 'knowledge', `knowledge/${S}`, `knowledge/${S}/${S}-1`, 'knowledge/all', 'shop', 'bolt', 'resources'];
+  const ROUTES = ['', 'map', `world/${S}`, `lesson/${S}-1`, `play/${S}-hard-1`, 'sprint', 'cards', 'exam', 'exam/history', 'me', 'settings', 'style', 'notebook', 'knowledge', `knowledge/${S}`, `knowledge/${S}/${S}-1`, 'knowledge/all', 'shop', 'bolt', 'resources'];
   const b = await launchForTrack(chromium);
   const out = [];
   for (const theme of ['light', 'dark']) {

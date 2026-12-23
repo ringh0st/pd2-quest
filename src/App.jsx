@@ -32,6 +32,7 @@ const WritingDesk = screen(() => import('./screens/WritingDesk.jsx'), 'WritingDe
 const Top = screen(() => import('./screens/Top.jsx'), 'Top');
 const Inbox = screen(() => import('./screens/Inbox.jsx'), 'Inbox');
 const PlaygroundScreen = screen(() => import('./screens/PlaygroundScreen.jsx'), 'PlaygroundScreen');
+const ExamHistory = screen(() => import('./screens/ExamHistory.jsx'), 'ExamHistory');
 const KnowledgeMap = screen(() => import('./screens/KnowledgeMap.jsx'), 'KnowledgeMap');
 import { Play } from './screens/Play.jsx';
 import { THEMES } from './game/economy.js';
@@ -102,7 +103,7 @@ function Screen({ route }) {
     case 'lesson': return <Lesson id={b} key={b} startCard={route.query.card} />;
     case 'sprint': return <Sprint query={route.query} key={JSON.stringify(route.query)} />;
     case 'cards': return <Cards query={route.query} key={JSON.stringify(route.query)} />;
-    case 'exam': return <Exam />;
+    case 'exam': return b === 'history' ? <ExamHistory at={route.parts[2]} key={route.path} /> : <Exam />;
     case 'me': return <Me />;
     case 'notebook': return <Notebook />;
     case 'knowledge': return <KnowledgeMap world={b} lesson={route.parts[2]} key={route.path} />;
