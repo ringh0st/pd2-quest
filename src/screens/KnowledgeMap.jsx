@@ -37,7 +37,7 @@ export function KnowledgeMap({ world, lesson }) {
 
   if (world === 'all') {
     title = 'Everything you learned'; back = '#/knowledge';
-    sub = <><span className="chip">{progress.ideas} of {progress.total} ideas</span> Scroll around the whole map.</>;
+    sub = <><span className="chip">{progress.ideas} of {progress.total} ideas</span> Pinch or use + and − to zoom in.</>;
     body = <MapPoster sections={sections} progress={progress} isDone={isDone} examName={exam} />;
   } else if (les) {
     crumbs.push([themeOf(sec.id).name, `#/knowledge/${sec.id}`]);
