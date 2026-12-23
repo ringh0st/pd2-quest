@@ -8,7 +8,9 @@ import { weakestSection } from '../engine/mastery.js';
 import { dayKey } from '../engine/dates.js';
 import { sections, exam, themeOf, iconOf, accentOf } from '../data/index.js';
 import { dueQuestionCount, greeting } from '../state/selectors.js';
-import { continueLevel, routeForLevel, mapCleared, firstImperfectLevel } from '../state/gameSelectors.js';
+import { continueLevel, routeForLevel, mapCleared, firstImperfectLevel, levelById, recentWorldOf } from '../state/gameSelectors.js';
+import { latestRun } from '../state/runSession.js';
+import { daysBetween } from '../engine/dates.js';
 import { CountUp } from '../components/CountUp.jsx';
 import { CoinChip } from '../components/game/CoinChip.jsx';
 import { ParkIt } from '../components/ParkIt.jsx';
@@ -44,9 +46,35 @@ function ThreeStars() {
   );
 }
 
-/** The one big button: next level, else (map cleared) keep crowns, reviews, or a mock. */
+/** After this many days away, Home opens with a short warm-up before the next step. */
+const WELCOME_BACK_DAYS = 2;
+
+/** Something left half done: a lesson, a Hard level or Boss, or a placement check. */
+function unfinished() {
+  const last = latestRun();
+  if (!last) return null;
+  const level = levelById[last.id];
+  if (level) {
+    const where = last.run.phase === 'cards' ? 'Pick up at the card you were on' : last.run.runner ? `Pick up at question ${last.run.runner.idx + 1}` : 'Pick up where you left off';
+    return { label: `Continue: ${level.title}`, sub: <span className="play-sub"><WorldEmblem world={level.world} size={20} />{where}</span>, to: routeForLevel(level), art: <Icon name="play" fill />, title: level.title };
+  }
+  const m = /^placement-(.+)$/.exec(last.id);
+  if (m && themeOf(m[1])) return { label: `Continue: ${themeOf(m[1]).name} placement`, sub: <span className="play-sub"><WorldEmblem world={m[1]} size={20} />Your answers so far are kept</span>, to: `/placement/${m[1]}`, art: <Icon name="play" fill />, title: `the ${themeOf(m[1]).name} placement` };
+  return null;
+}
+
+/** The one big button: a warm-up after a break, else what's half done, else the next level in the world you're
+ * working in, else (map cleared) keep crowns, reviews, or a mock. */
 function primaryAction(s, dueQ) {
-  const next = continueLevel(s.stars, s.unlockedWorlds);
+  const recent = recentWorldOf(s.lessons, (id) => levelById[id]?.world);
+  const next = continueLevel(s.stars, s.unlockedWorlds, recent);
+  const half = unfinished();
+  const away = s.streak?.lastDay ? daysBetween(s.streak.lastDay, dayKey()) : 0;
+  if (away >= WELCOME_BACK_DAYS && dueQ) {
+    const then = half?.title ?? next?.title;
+    return { label: 'Welcome back! 5-minute warm-up', sub: then ? `A quick refresh, then back to ${then}` : 'A quick refresh of what you studied', to: '/sprint?mode=review&min=5', art: <Icon name="review" /> };
+  }
+  if (half) return half;
   if (next) {
     const t = themeOf(next.world);
     return {

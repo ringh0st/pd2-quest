@@ -127,7 +127,7 @@ export function Play({ id }) {
           ? (result.stars ? `“${theme.boss.defeat}”` : `${result.right}/${BOSS_HP} hits landed. Every miss is now in your review queue.`)
           : `${result.firstRight}/${result.total} right${result.stars ? '' : ' · need 3 to clear'}`)
           + (result.stars ? '' : ' Rematch bonus: your next try gets +1 free heart.')}
-        next={result.stars ? nextLevelAfter(level.id) : null}
+        next={result.stars ? nextLevelAfter(level.id, getState().stars) : null}
         onRetry={retry}
       />
     );

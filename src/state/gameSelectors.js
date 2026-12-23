@@ -14,10 +14,16 @@ export function levelOpen(levelId, stars) {
   return !!l && isLevelOpen(worldLevels[l.world], l.index, stars);
 }
 
-/** The level after this one: next in the world, else the first level of the next world. */
-export function nextLevelAfter(levelId) {
+/** The level after this one: the next one in path order not done yet (tested-out lessons are skipped),
+ * else simply the next in the world, else the first level of the next world. */
+export function nextLevelAfter(levelId, stars = null) {
   const l = levelById[levelId];
   if (!l) return null;
+  if (stars) {
+    const at = allLevels.findIndex((x) => x.id === levelId);
+    const open = allLevels.slice(at + 1).find((x) => !(stars[x.id] > 0) && levelOpen(x.id, stars));
+    if (open) return open;
+  }
   const list = worldLevels[l.world];
   if (l.index + 1 < list.length) return list[l.index + 1];
   const wi = sections.findIndex((s) => s.id === l.world);
@@ -25,9 +31,10 @@ export function nextLevelAfter(levelId) {
   return nextWorld ? worldLevels[nextWorld.id][0] : null;
 }
 
-/** First playable level with no stars, in the open worlds, in order. */
-export function continueLevel(stars, unlocked) {
-  for (const s of sections) {
+/** First playable level with no stars: in the world the learner worked in last (if given), else the open worlds in order. */
+export function continueLevel(stars, unlocked, recentWorld = null) {
+  const order = recentWorld ? [...sections.filter((s) => s.id === recentWorld), ...sections.filter((s) => s.id !== recentWorld)] : sections;
+  for (const s of order) {
     if (!isWorldOpen(s.id, stars, unlocked)) continue;
     const list = worldLevels[s.id];
     const i = list.findIndex((l, k) => !(stars[l.id] > 0) && isLevelOpen(list, k, stars));
@@ -56,4 +63,11 @@ export function firstImperfectLevel(stars) {
 export function routeForLevel(level) {
   if (!level) return '/map';
   return level.kind === 'lesson' ? `/lesson/${level.lessonId}` : `/play/${level.id}`;
+}
+
+/** The world of the lesson finished most recently (s.lessons: id -> time), or null. */
+export function recentWorldOf(lessons, lessonSection) {
+  let best = null; let at = 0;
+  for (const [id, t] of Object.entries(lessons ?? {})) if (t > at && lessonSection(id)) { at = t; best = lessonSection(id); }
+  return best;
 }

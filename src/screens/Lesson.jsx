@@ -227,7 +227,7 @@ export function Lesson({ id, startCard }) {
         stars={summary.stars} prevStars={summary.before} coins={summary.coins}
         xp={(summary.firstTime ? XP.lessonDone : 0) + (summary.xp ?? 0) + 5}
         detail={summary.total ? `${summary.firstRight}/${summary.total} right ${summary.warmUp ? 'with your second go' : 'on first try'}${summary.firstRight === summary.total ? '' : ' · misses come back for review'}` : null}
-        next={nextLevelAfter(lesson.id)}
+        next={nextLevelAfter(lesson.id, getState().stars)}
         onRetry={restart}
         mapLink={summary.firstTime && lesson.terms?.length ? `#/knowledge/${sec.id}/${lesson.id}` : null}
       />

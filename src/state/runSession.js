@@ -54,3 +54,11 @@ export function questionsFor(runner) {
 export function savedRunIds(now = Date.now()) {
   return new Set(Object.keys(readAll()).filter((id) => loadRun(id, now)));
 }
+
+/** The most recently saved unfinished run, as { id, run }, or null. */
+export function latestRun(now = Date.now()) {
+  const ids = Object.keys(readAll()).filter((id) => loadRun(id, now));
+  const all = readAll();
+  ids.sort((a, b) => (all[b].savedAt ?? 0) - (all[a].savedAt ?? 0));
+  return ids.length ? { id: ids[0], run: all[ids[0]] } : null;
+}
