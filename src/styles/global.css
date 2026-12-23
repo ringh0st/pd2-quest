@@ -1256,7 +1256,6 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus { outline: none; }
 .q-head { display: flex; gap: 10px; align-items: flex-start; }
 .q-head > .question { flex: 1; min-width: 0; }
 .lesson-card { position: relative; }
-.lesson-card-tools { position: absolute; top: 12px; right: 12px; }
 
 /* ===== no-jump fixes (measured by the UX review) ===== */
 /* P2: the mark column (check/cross) is reserved, so options don't reflow when answers are revealed */
@@ -1420,9 +1419,12 @@ input, textarea, select { font-family: inherit; }
 }
 /* ===== feedback ("Report a problem") ===== */
 .lesson-card-tools { display: flex; gap: 6px; }
-/* the card's corner tools (save, read aloud, report): the label row is as tall as them, so the title sits below */
-.lesson-card > .kind { padding-right: 146px; min-height: 40px; display: flex; align-items: center; }
-.lesson-card > .lesson-card-tools:first-child + h2 { padding-right: 146px; }
+/* The card's head: its label on the left and its tools (save, read aloud, report, and edit for the admin) on the right.
+   The title always gets the full width below, so nothing runs under the buttons however many there are (a fixed gap
+   once let a fourth button cover the title). Where the row is too narrow, the buttons drop to a line of their own. */
+.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; min-height: 40px; margin: -4px -6px 0 0; }
+.card-head .kind { flex: 1 0 auto; margin-right: auto; white-space: nowrap; display: flex; align-items: center; min-height: 40px; }
+.lesson-card > h2 { overflow-wrap: break-word; }
 .feedback-btn { color: var(--text-muted); }
 .feedback-btn:hover { color: var(--primary); }
 .feedback-where { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); overflow-wrap: anywhere; }
@@ -1796,7 +1798,7 @@ body:has(.app.with-nav) .review-bar.above-nav { margin-left: 0; }
 .nb-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); align-self: center; }
 .nb-entry h3 { font-size: calc(19px * var(--text-scale)); padding-right: 60px; }
 .nb-card { display: grid; gap: 8px; min-width: 0; }
-.nb-card > .kind, .nb-card > .lesson-card-tools, .nb-card > h2, .nb-card > .card-art { display: none; }
+.nb-card > .card-head, .nb-card > h2, .nb-card > .card-art { display: none; }
 .nb-card > p, .nb-card > ul { margin: 0; line-height: var(--nb-line);
   background-image: linear-gradient(transparent calc(var(--nb-line) - 1px), var(--nb-rule) calc(var(--nb-line) - 1px)); background-size: 100% var(--nb-line); }
 .nb-card > ul { padding-left: 1.2em; }
@@ -1847,7 +1849,7 @@ body:has(.app.with-nav) .review-bar.above-nav { margin-left: 0; }
 
 /* Try it cards: one small hands-on task per lesson (engine/tryIt.js), dashed gold so it reads as "your turn" */
 .lesson-card.is-try { border: 2.5px dashed color-mix(in srgb, var(--gold-ledge) 70%, transparent); background: color-mix(in srgb, var(--gold) 9%, var(--surface)); }
-.lesson-card.is-try > .kind { color: var(--gold-text); }
+.lesson-card.is-try .kind { color: var(--gold-text); }
 .try-body { display: grid; gap: 10px; }
 .try-meta { display: flex; flex-wrap: wrap; gap: 6px; }
 .try-meta span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--hairline); font-size: var(--fs-small); font-weight: 700; color: var(--text-muted); }

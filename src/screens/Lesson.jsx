@@ -64,8 +64,10 @@ export function CardContent({ card, glossary = () => undefined, tools, place }) 
   const last = cardTextsOf(card).length - 1;
   return (
     <>
-      {cardLabel(card).label && <div className="kind">{cardLabel(card).label}</div>}
-      <div className="lesson-card-tools">{tools}</div>
+      <div className="card-head">
+        {cardLabel(card).label && <div className="kind">{cardLabel(card).label}</div>}
+        <div className="lesson-card-tools">{tools}</div>
+      </div>
       {artUrl(card.art) && <figure className="card-art"><img src={artUrl(card.art)} alt={card.alt ?? ''} width="360" height="220" decoding="async" /></figure>}
       {cardLabel(card).title && <h2><Rich text={cardLabel(card).title} /></h2>}
       {card.body && card.type !== 'code' && <p><Rich text={card.body} glossary={glossary(0)} /></p>}
