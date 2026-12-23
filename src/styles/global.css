@@ -65,6 +65,13 @@ strong { font-weight: 700; }
   flex-direction: column;
   gap: 18px;
 }
+/* On a phone's Home Screen the page runs under the status bar, and iOS blurs whatever scrolls there.
+   A solid strip in the page colour keeps that band calm, and the screen starts a little lower so nothing sits in it. */
+@media (display-mode: standalone) {
+  body::before { content: ''; position: fixed; inset: 0 0 auto; height: var(--safe-t); z-index: 45; background: var(--bg); pointer-events: none; }
+  .screen { padding-top: calc(24px + var(--safe-t)); }
+}
+.screen > .stack { align-content: start; } /* a short screen never stretches its rows to fill the height */
 .screen.focus { padding-bottom: calc(12px + var(--safe-b)); } /* equals the sticky bar's offset: no 12px bob at the end of a scroll */
 .topbar { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .topbar h1 { font-size: calc(22px * var(--text-scale)); }
@@ -994,12 +1001,13 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus { outline: none; }
 @media (max-width: 359px) { .me-hero { grid-template-columns: auto minmax(0, 1fr); } .me-zap { display: none; } }
 .me-sec { min-width: 0; }
 .week .cell .week-flame { color: var(--on-gold); width: 1.05em; height: 1.05em; vertical-align: 0; }
-.badge-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+.badge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 600px) { .badge-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 .badge { align-content: start; gap: 4px; padding: 12px 8px; border: 1.5px dashed var(--border); background: var(--surface); }
 .badge.got { border: 1.5px solid color-mix(in srgb, var(--gold-ledge) 45%, transparent); background: color-mix(in srgb, var(--gold) 16%, var(--surface)); }
 .badge .badge-medal { margin-bottom: 2px; }
 .badge strong { font-size: calc(14px * var(--text-scale)); overflow-wrap: break-word; line-height: 1.2; }
-.badge { padding-inline: 4px; }
+.badge { padding: 14px 10px; }
 .badge-grid .badge > * { min-width: 0; max-width: 100%; }
 :root[data-theme='dark'] .badge.got { background: color-mix(in srgb, var(--gold) 9%, var(--surface)); }
 .badge .muted { line-height: 1.3; }
@@ -1737,6 +1745,7 @@ body:has(.app.with-nav) .review-bar.above-nav { margin-left: 0; }
 .notebook-card { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
 .notebook-card-text { display: grid; gap: 2px; min-width: 0; }
 .notebook {
+  align-content: start; /* rows keep their own height; a short page (the empty notebook) must not stretch to fill the screen */
   --nb-paper: #FFFDF6; --nb-rule: #D3E1EA; --nb-margin: #EBA3A3; --nb-edge: #E6DCCB; --nb-line: calc(30px * var(--text-scale));
 }
 :root[data-theme='dark'] .notebook { --nb-paper: #26231F; --nb-rule: #3A434B; --nb-margin: #7A4545; --nb-edge: #3A342D; }
@@ -1801,7 +1810,7 @@ body:has(.app.with-nav) .review-bar.above-nav { margin-left: 0; }
 .nb-learned { margin-top: 12px; }
 .nb-learned > summary { cursor: pointer; text-align: center; font-size: calc(22px * var(--text-scale)); color: var(--text-muted); padding: 6px 0; }
 .nb-learned .nb-entry { opacity: 0.85; }
-.nb-empty { display: grid; gap: 12px; justify-items: start; }
+.nb-empty { display: grid; gap: 12px; justify-items: start; align-content: start; }
 @media (prefers-reduced-motion: reduce) { .nb-tab { transition: none; } }
 
 /* Calmer Home: two shortcuts (notebook, quests) instead of more cards */

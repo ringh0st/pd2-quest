@@ -111,7 +111,7 @@ export function Me() {
       <section className="card stack" aria-labelledby="badges-title">
         <div className="spread"><h2 id="badges-title" className="ic-label" style={{ fontSize: 'calc(18px * var(--text-scale))' }}><span className="ic-gold"><Icon name="medal" /></span>Badges</h2><span className="chip">{Object.keys(s.badges).length}/{BADGES.length}</span></div>
         <ul className="list-plain badge-grid">
-          {BADGES.map((b) => {
+          {[...BADGES].sort((a, b) => !!s.badges[b.id] - !!s.badges[a.id]).map((b) => {
             const got = !!s.badges[b.id];
             return (
               <li key={b.id} className={`badge ${got ? 'got' : ''}`}>
