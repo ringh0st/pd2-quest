@@ -95,11 +95,13 @@ export function Lesson({ id, startCard }) {
   const order = useMemo(() => (lesson ? (showAll ? lesson.cards.map((_, k) => k) : visibleCardIndexes(lesson.cards, style)) : []), [lesson, showAll, style.story, style.explain, style.code, style.try, style.traps, style.summary]); // eslint-disable-line react-hooks/exhaustive-deps
   // Pick up where you left off: the card you were on, or the quick check mid-way.
   const [saved] = useState(() => (lesson ? loadRun(lesson.id) : null));
-  // Questions first: the quick check runs before the cards, and its result gives the stars at the end
+  // Questions first: a warm-up before the cards. It never fails the lesson: after the cards, only the warm-up's
+  // misses come back, and the stars count a question right if it was right either time. All right: offer a skip.
   const [preResult, setPreResult] = useState(() => saved?.preResult ?? null);
   const [phase, setPhase] = useState(() => {
     if (linkedCard !== null) return 'cards';
     if (saved?.phase === 'check' && saved.runner) return saved.pre ? 'pre' : 'check';
+    if (saved?.phase === 'known' && saved.preResult) return 'known';
     if (saved?.phase === 'cards') return 'cards';
     return style.quizFirst && lesson?.check?.length ? 'pre' : 'cards';
   }); // pre | cards | check | done
@@ -134,7 +136,11 @@ export function Lesson({ id, startCard }) {
   const ci = order[i] ?? 0; // this card's index in lesson.cards (feedback, admin edits and saved runs use it)
   const card = lesson.cards[ci];
   const hiddenCount = lesson.cards.length - order.length;
-  const checks = resumeRunner ? questionsFor(resumeRunner) : lesson.check.map((q) => questionById[q]).filter(Boolean);
+  const allChecks = lesson.check.map((q) => questionById[q]).filter(Boolean);
+  const preMissed = preResult ? allChecks.filter((q) => !preResult.firstAnswers?.[q.id]) : [];
+  const checks = resumeRunner ? questionsFor(resumeRunner) : preResult ? preMissed : allChecks;
+  // After a warm-up, a question counts as right if it was right before or after the cards
+  const withWarmUp = (post) => (preResult ? { ...post, firstRight: (preResult.firstRight ?? 0) + (post.firstRight ?? 0), total: preResult.total ?? allChecks.length, warmUp: true } : post);
 
   const move = (d) => {
     const n = i + d;
@@ -142,8 +148,8 @@ export function Lesson({ id, startCard }) {
     sfx.flip(); haptic('light');
     if (n >= cards.length) {
       earn(5);
-      if (preResult) { finish(preResult); return; }
-      if (checks.length) saveRun(lesson.id, { phase: 'check', runner: null });
+      if (preResult && !preMissed.length) { finish(preResult); return; }
+      if (checks.length) saveRun(lesson.id, { phase: 'check', runner: null, preResult });
       setPhase(checks.length ? 'check' : 'done');
       if (!checks.length) finish({ right: 0, total: 0 });
       return;
@@ -164,6 +170,12 @@ export function Lesson({ id, startCard }) {
     setSummary({ ...result, firstTime, stars, ...saved });
     setPhase('done');
   };
+  const afterWarmUp = (result) => {
+    setPreResult(result); setResumeRunner(null); setI(0);
+    const known = result.total > 0 && result.firstRight >= result.total;
+    setPhase(known ? 'known' : 'cards');
+    saveRun(lesson.id, known ? { phase: 'known', preResult: result } : { phase: 'cards', ci: order[0], preResult: result });
+  };
   const restart = () => { clearRun(lesson.id); setResumeRunner(null); setPreResult(null); setI(0); setDir(1); setSummary(null); setPhase(style.quizFirst && checks.length ? 'pre' : 'cards'); };
   const showHidden = () => { sfx.tap(); const keep = ci; setShowAll(true); setI(keep); };
 
@@ -171,13 +183,26 @@ export function Lesson({ id, startCard }) {
     return (
       <main className="screen focus" id="main">
         <h1 className="small muted center" style={{ fontSize: 'var(--fs-small)' }}>Questions first · {checks.length} questions</h1>
-        <p className="small center pre-note"><Icon name="bolt" /> Guess before the lesson. Wrong answers are fine: the cards explain them next.</p>
+        <p className="small center pre-note"><Icon name="bolt" /> Guess first. It doesn't count against you: after the cards you get another go at any you miss.</p>
         <PracticeRunner
           questions={checks} requeue={false} initial={resumeRunner}
           onProgress={(runner) => saveRun(lesson.id, { phase: 'check', runner, pre: true })}
           onExit={(to) => go(to ?? `/world/${sec.id}`)}
-          onDone={(result) => { setPreResult(result); setResumeRunner(null); setI(0); setPhase('cards'); saveRun(lesson.id, { phase: 'cards', ci: order[0], preResult: result }); }}
+          onDone={afterWarmUp}
         />
+      </main>
+    );
+  }
+
+  if (phase === 'known') {
+    return (
+      <main className="screen focus stack center" id="main">
+        <h1>You know this one</h1>
+        <p className="lead">{preResult.total} of {preResult.total} right before the cards.</p>
+        <div className="stack">
+          <button className="btn primary" autoFocus onClick={() => { sfx.tap(); finish(preResult); }}>Skip the cards <Icon name="next" /></button>
+          <button className="btn" onClick={() => { sfx.tap(); setPhase('cards'); saveRun(lesson.id, { phase: 'cards', ci: order[0], preResult }); }}>Show me the cards anyway</button>
+        </div>
       </main>
     );
   }
@@ -185,11 +210,11 @@ export function Lesson({ id, startCard }) {
   if (phase === 'check') {
     return (
       <main className="screen focus" id="main">
-        <h1 className="small muted center" style={{ fontSize: 'var(--fs-small)' }}>Quick check · {checks.length} questions</h1>
+        <h1 className="small muted center" style={{ fontSize: 'var(--fs-small)' }}>{preResult ? `Try again · the ${checks.length === 1 ? 'one' : checks.length} you missed` : `Quick check · ${checks.length} questions`}</h1>
         <PracticeRunner
           questions={checks} requeue={false} initial={resumeRunner}
-          onProgress={(runner) => saveRun(lesson.id, { phase: 'check', runner })}
-          onExit={(to) => go(to ?? `/world/${sec.id}`)} onDone={finish}
+          onProgress={(runner) => saveRun(lesson.id, { phase: 'check', runner, preResult })}
+          onExit={(to) => go(to ?? `/world/${sec.id}`)} onDone={(post) => finish(withWarmUp(post))}
         />
       </main>
     );
@@ -201,7 +226,7 @@ export function Lesson({ id, startCard }) {
         kind="lesson" title={lesson.title} worldId={sec.id}
         stars={summary.stars} prevStars={summary.before} coins={summary.coins}
         xp={(summary.firstTime ? XP.lessonDone : 0) + (summary.xp ?? 0) + 5}
-        detail={summary.total ? `${summary.firstRight}/${summary.total} right on first try${summary.firstRight === summary.total ? '' : ' · misses come back for review'}` : null}
+        detail={summary.total ? `${summary.firstRight}/${summary.total} right ${summary.warmUp ? 'with your second go' : 'on first try'}${summary.firstRight === summary.total ? '' : ' · misses come back for review'}` : null}
         next={nextLevelAfter(lesson.id)}
         onRetry={restart}
         mapLink={summary.firstTime && lesson.terms?.length ? `#/knowledge/${sec.id}/${lesson.id}` : null}
@@ -295,7 +320,7 @@ export function Lesson({ id, startCard }) {
       <div className="sticky-actions" style={{ gridTemplateColumns: '1fr 2fr' }}>
         <button className="btn" onClick={() => move(-1)} disabled={i === 0}><Icon name="back" /> Back</button>
         <button className="btn primary" onClick={() => move(1)}>{i + 1 >= cards.length
-          ? (checks.length && !preResult ? <>Quick check <Icon name="bolt" fill /></> : <>Finish <Icon name="party" /></>)
+          ? (checks.length && (!preResult || preMissed.length) ? <>{preResult ? 'Try the misses' : 'Quick check'} <Icon name="bolt" fill /></> : <>Finish <Icon name="party" /></>)
           : <>Next <Icon name="next" /></>}</button>
         <nav className="leave-row" style={{ gridColumn: '1 / -1', marginTop: 0 }} aria-label="Take a break">
           <span className="small muted">Take a break:</span>
