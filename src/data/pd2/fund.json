@@ -631,24 +631,30 @@
         {
           "type": "list",
           "title": "In plain words",
-          "body": "A **hierarchy custom setting** is one setting that can have a different value for different people. To find the value for someone, Salesforce asks in this order:",
+          "body": "A **hierarchy custom setting** is one setting that can have a different value for different people, like rules for a child, their class and their whole school. Salesforce asks in this order:",
           "items": [
-            "**User**: is there a value just for this person?",
-            "**Profile**: if not, is there one for their profile?",
-            "**Org**: if not, use the company-wide default."
+            "**User** (the child): is there a value just for this person?",
+            "**Profile** (the class): if not, is there one for their profile?",
+            "**Org** (the school): if not, use the company-wide default."
           ]
         },
         {
-          "type": "tip",
-          "title": "Think of it like… one discount, three answers",
-          "body": "Maya's staff discount: the org default is 10%, the Sales Manager profile has 20%, and Sam has his own 25%. Sam gets 25%, other Sales Managers 20%, everyone else 10%. A blank field just falls through to the next level up. Reading like that, fallback included, is `getInstance()`. Reading one level only, blanks and all, is `getValues()`."
+          "type": "list",
+          "title": "Think of it like a school",
+          "body": "Each way to read the setting asks a different question:",
+          "items": [
+            "`getInstance()`: \"What rules apply to me?\" It checks my own rules, then my class's, then the school's.",
+            "`getValues(id)`: \"What rules are written just for this child, or this class?\" Only that one sheet.",
+            "`getOrgDefaults()`: \"What are the school-wide rules?\" Only the school's.",
+            "My color is blue, the school's is green: `getInstance()` gives blue."
+          ]
         },
         {
           "type": "code",
           "title": "Four ways to read",
           "lang": "apex",
           "code": "// Org: Max_Discount__c = 10, Region_Email__c = ops@nib.example\n// Sales Manager profile: Max_Discount__c = 20, email blank\n// No user record for Dana (a Sales Manager)\nPricing__c a = Pricing__c.getInstance();          // 20, ops@... (merged)\nPricing__c b = Pricing__c.getInstance(danaId);    // same as a\nPricing__c c = Pricing__c.getValues(profileId);   // 20, email null\nPricing__c o = Pricing__c.getOrgDefaults();       // 10, ops@...",
-          "body": "`getInstance()` fills each field from the lowest level that sets it: user, then profile, then org. `getValues(id)` reads that one level only, so a blank field there is `null`. `getOrgDefaults()` reads the org record, or an empty object if there is none. None of them uses a SOQL query."
+          "body": "Same three questions in code. `getInstance()` asks \"what applies to me?\", field by field: a blank field at your level is filled from your profile, then the org. `getValues(id)` reads one sheet only, so a blank field there stays `null`. `getOrgDefaults()` reads the school sheet, or gives an empty one if there is none. None of them runs a SOQL query."
         },
         {
           "type": "text",

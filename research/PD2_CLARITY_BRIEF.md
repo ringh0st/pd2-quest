@@ -15,6 +15,12 @@ learner who has never heard of it understands it from that card alone. Not longe
   cards after the idea is clear.
 - Don't list tools by name without saying what each one does.
 - Test: could a learner explain it to a friend after this one card? If not, rewrite it.
+- **One picture for the whole lesson.** Pick one everyday picture and keep it on every card (child, class, school),
+  instead of switching images from card to card.
+- **Name each method or keyword by the question it answers**, in quotes, then where it looks:
+  `getInstance()`: "What rules apply to me?" It checks my own rules, then my class's, then the school's.
+  `getOrgDefaults()`: "What are the school-wide rules?" Only the school's.
+- **End with one tiny example and its answer**: "My color is blue, the school's is green: `getInstance()` gives blue."
 
 
 1. Read the whole lesson (all cards, terms, and its check questions) as a learner would.
