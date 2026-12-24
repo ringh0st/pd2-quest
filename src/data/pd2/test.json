@@ -13,7 +13,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A test needs data to work on. Real records change from org to org, so tests shouldn't lean on them. Salesforce gives every test an **empty database**, and you build exactly what it needs. Same data every run means the same result every run."
+          "body": "**Test data** is the records a test builds for itself. Salesforce gives every test an **empty database**, so real records that change from org to org can't break it. Like a cooking show: measured bowls on the counter, the fridge chained shut. Same data every run means the same result every run. Example: `@TestSetup` creates two Accounts once for every test method."
         },
         {
           "type": "tip",
@@ -124,7 +124,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Lesson 1 taught the big rule: a test sees only the data it makes. This lesson covers the edge cases around it. Some things are always visible, some never are, and a few rules about `@TestSetup` and `SeeAllData` surprise people."
+          "body": "**Test data gotchas** are the exceptions to the rule that a test sees only the data it makes. Like a hotel room: it starts empty of your things, but some furniture is always there, and the safe stays locked. Custom metadata is visible; the standard price book needs `Test.getStandardPricebookId()`. Example: a test reads a custom metadata record without creating it."
         },
         {
           "type": "tip",
@@ -265,7 +265,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Tests have two problems. Setup code eats into **governor limits** (hard caps per transaction, like 100 SOQL queries). And **async code** (code that runs later, in the background) won't finish before your test checks it. `Test.startTest()` and `Test.stopTest()` fix both."
+          "body": "`Test.startTest()` and `Test.stopTest()` mark the part of a test you're really checking. Setup code eats into **governor limits** (caps like 100 SOQL queries), and **async** code (code that runs later) won't finish before your checks. Between the two lines the limits restart, and at stopTest every async job runs. Like a race with a stopwatch. Example: enqueue a job, stopTest, then assert."
         },
         {
           "type": "tip",
@@ -392,7 +392,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Some code acts differently for different users. `System.runAs` lets a test pretend to be another user for a block of code. You also need **asserts** (checks that fail the test when a result is wrong). A test without asserts proves nothing."
+          "body": "`System.runAs` lets a test pretend to be another user for a block of code, like using a friend's library card to see which shelves open. **Asserts** are checks that fail the test when a result is wrong. A test without asserts proves nothing. Example: run as a sales user, query the Accounts, and assert they see only their own."
         },
         {
           "type": "tip",
@@ -515,7 +515,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Some tests need more than data. They must reach a `private` member, count governor limits exactly, catch an error a batch job throws, or call a REST service with no real request. Each has one exact rule, and the tricky questions turn on it."
+          "body": "**Test special access** is the small set of rules for reaching what tests normally can't: a `private` member, an exact limit count, an error a batch job throws, a REST call with no real request. Like a backstage pass: one exact pass for each door. Example: `@TestVisible` lets a test read a private variable."
         },
         {
           "type": "tip",
@@ -623,7 +623,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A **callout** is your code calling another system over the internet. Tests **can't make real callouts**, because the outside world is slow and unpredictable. So you give the test a **mock**: a fake that returns a ready-made answer. Register it with `Test.setMock()`, or the test fails."
+          "body": "A **mock** is a fake that gives a test a ready-made answer instead of a real **callout** (your code calling another system over the internet). Tests **can't make real callouts**. Like a fire drill: a cardboard flame, a real alarm. Register the mock with `Test.setMock()`, or the test fails. Example: fake a 200 reply from the shipping service."
         },
         {
           "type": "tip",
@@ -772,7 +772,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "You want to test class A, but A uses class B. B is slow, makes callouts or needs lots of setup. The **Stub API** builds a fake B while the test runs. A talks to the fake, so you test A on its own. Callout mocks fake the internet; the Stub API fakes your own Apex classes."
+          "body": "The **Stub API** builds a fake version of one of your own classes while a test runs. You want to test class A, but A uses class B, which is slow or needs lots of setup. Like a stunt double: B's look-alike takes the jump. Callout mocks fake the internet; the Stub API fakes your Apex. Example: `Test.createStub` fakes a pricing class."
         },
         {
           "type": "tip",
@@ -892,7 +892,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Lightning web components (**LWC**, Salesforce's JavaScript UI pieces) get their own tests. They use **Jest**, a JavaScript test tool. Jest checks what a component shows and does, right on your computer. Visualforce pages are tested with Apex instead."
+          "body": "**Jest** is a JavaScript test tool for **LWC** (Lightning web components, Salesforce's JavaScript UI pieces). It checks what a component shows and does, right on your computer, with no org. Like a flight simulator: real controls, a fake storm fed in. Visualforce pages are tested with Apex instead. Example: render the component, then check the button's text."
         },
         {
           "type": "tip",
@@ -1018,7 +1018,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Lesson 6 fed data into a component. Now check what it sends out: events, toasts, messages and page changes. In Jest none of these really happen. No toast pops up and no page opens. So you catch the event, or check a mock, and assert on what the component asked for."
+          "body": "**Testing outputs** in Jest means checking what a component sends out: events, toasts, messages and page changes. In Jest none of these really happen. No toast pops up and no page opens. Like a mail room: you check what went into each outbox. So catch the event, or check a mock, and assert on what was asked for. Example: listen for a `CustomEvent`."
         },
         {
           "type": "tip",
@@ -1129,7 +1129,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "When code misbehaves, you need to see what it did. A **debug log** (a record of what happened in a transaction) shows you. **Trace flags** decide whose logs get written and how much detail they hold. Debuggers then let you step through it."
+          "body": "A **debug log** is a record of what happened in a transaction. **Trace flags** decide whose logs get written and how much detail they hold. Like a security camera: the flag says which door to film, the level how sharp the picture is. Debuggers then let you step through it. Example: set a trace flag on a user, reproduce the bug, read the log."
         },
         {
           "type": "tip",
@@ -1252,7 +1252,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Sometimes the log you need is cut short, missing or too noisy. That's rarely a bug in Salesforce. Logs have size caps, time limits and categories, and some code runs as a user you never traced. Know these rules and you'll find the right log."
+          "body": "**Debug log limits** explain why a log is cut short, missing or too noisy. Logs have size caps, time limits and categories, and some code runs as a user you never traced. Like a dashcam whose small memory card drops the oldest frames. Know these rules and you'll find the right log. Example: platform event triggers run as the Automated Process user."
         },
         {
           "type": "tip",
@@ -1373,7 +1373,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Code is built in one org and shipped to another. You need safe places to build and test, and a way to move changes. **Sandboxes** and **scratch orgs** are the workshops. **Change sets**, the **CLI** and **packages** are the delivery trucks."
+          "body": "**Sandboxes** and **scratch orgs** are safe orgs to build and test in, away from production. **Change sets**, the **CLI** and **packages** move your changes from one org to another. Like building a house: try it in the sandbox first, then a courier delivers the flat-pack box. Example: build in a scratch org, then deploy with the CLI."
         },
         {
           "type": "tip",
@@ -1530,7 +1530,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Before Apex reaches production, Salesforce runs tests to prove it works. **Code coverage** is the share of your code lines that tests actually ran. A **test level** picks which tests run. Break these rules and the deploy fails."
+          "body": "**Code coverage** is the share of your code lines that tests actually ran. A **test level** picks which tests run during a deploy. Like airport security: every bag goes through the scanner before boarding. Before Apex reaches production, tests must pass and cover enough code, or the deploy fails. Example: `RunLocalTests` runs every test in your org except managed packages'."
         },
         {
           "type": "tip",
@@ -1648,7 +1648,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "The exam asks about everyday CLI jobs: deploy one class, change file formats, track changes in a sandbox, read coverage, and rerun the same tests. Each job has one command or setting to know. This lesson collects them in one place."
+          "body": "**CLI and DevOps details** are the everyday commands and settings the exam asks about: deploy one class, change file formats, track changes in a sandbox, read coverage, and rerun the same tests. Like a toolbox: one tool for each job. This lesson collects them in one place. Example: `sf project deploy start --metadata ApexClass:MyClass`."
         },
         {
           "type": "tip",

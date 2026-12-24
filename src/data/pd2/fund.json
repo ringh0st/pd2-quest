@@ -13,7 +13,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "At Nib Bistro, not everyone may open every cupboard. **Sharing** is the set of rules for which records (rows) each user can see. By default Apex runs in **system mode**: it skips the user's object and field permissions. Record access depends on the class. A **sharing keyword** on a class tells Apex whether to respect the user's record access."
+          "body": "A **sharing keyword** is one word on a class that says whether its code respects the user's record access. **Sharing** is the rules for which records each user may see, like which cupboards Sam's key card opens. By default Apex runs in **system mode**, like Maya's master key: it skips the user's permissions. Example: `with sharing` code opens only Sam's cupboards."
         },
         {
           "type": "tip",
@@ -176,7 +176,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Sharing decides which records you see, like which recipes Sam finds in Leo's binder. Two more locks decide the rest. **CRUD** asks: can you Create, Read, Update or Delete this object? **FLS** (field-level security) asks: which fields may you see or edit? Apex skips both by default. So your code must check them, or a user could see a field they shouldn't."
+          "body": "**CRUD** and **FLS** are the two locks on what a user may do with data. **CRUD** asks: may you Create, Read, Update or Delete this object? **FLS** (field-level security) asks: which fields may you see or edit? Like Leo's binder: Sam may read the recipes, but the cost column is taped shut. Apex skips both by default, so your code must check."
         },
         {
           "type": "tip",
@@ -348,7 +348,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A record, say one of Maya's catering projects, starts out private to its owner. Admins open up access with clicks: the **OWD** (org-wide default, everyone's starting access), roles and sharing rules. But some rules are too specific for clicks, like \"everyone on this project's team may edit it\". Then your code hands out the access itself. That is **Apex managed sharing**."
+          "body": "**Apex managed sharing** is your code giving people access to a record. A record starts private to its owner, and the **OWD** (org-wide default) sets everyone's starting access. Admins open more with clicks, but some rules are too specific, like \"this project's team may edit it\". Then Apex adds the access itself, like Maya writing one more name on the guest list."
         },
         {
           "type": "tip",
@@ -499,7 +499,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Meet Maya. She runs Nib Bistro, three branches, and a Salesforce app takes their orders. Her code needs values that change: the Gold discount, today's special, the \"Out of stock\" message. Typing them into the code means editing code every time one changes. So she keeps them outside the code, in one of three homes: **custom metadata types**, **custom settings** or **custom labels**."
+          "body": "**Custom metadata types**, **custom settings** and **custom labels** are three places to keep values outside your code, so a change doesn't mean editing code. Think of Maya's bistro: the printed menu ships to every branch (custom metadata), one branch's chalkboard specials stay there (custom settings), and the menu is translated for each guest (custom labels). Example: a discount, today's special, \"Out of stock\"."
         },
         {
           "type": "tip",
@@ -835,7 +835,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Nib Bistro now has branches in Lisbon and Tokyo. Your users live in different places too. They write dates, numbers and money differently, and their clocks differ. **Locale** (a user's country and format style), **time zone** and **currency** settings handle this. Your code must respect them, or a Tokyo user sees the wrong month."
+          "body": "**Locale**, **time zone** and **currency** are a user's settings for how dates, numbers and money look, and what time it is for them. Maya's branches in Lisbon, Tokyo and home each have their own clock and write prices their own way. Your code must respect these settings. Example: Monday morning in Tokyo is still Sunday evening in Lisbon."
         },
         {
           "type": "tip",
@@ -984,7 +984,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Maya sells in euros in Lisbon, yen in Tokyo and dollars at home. With **multi-currency** on, each record stays in its own money, and Salesforce converts it to her main money, her **corporate currency**, whenever she needs one total. For that it keeps one exchange rate per currency in `CurrencyType`. A new record takes its creator's currency unless you set another."
+          "body": "**Multi-currency** lets each record keep its own money while Salesforce can still add them all up. Maya sells in euros, yen and dollars; for one total, everything is converted to her main money, the **corporate currency**. The rates live in `CurrencyType`, one per currency. Example: a new record takes its creator's currency unless you set another."
         },
         {
           "type": "tip",
@@ -1067,7 +1067,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Maya's order tablet doesn't know which dish a guest wants until they tap. Sometimes code doesn't know until run time which object, field or class it needs. **Dynamic Apex** handles that. **Schema describe** asks Salesforce about objects and fields, like reading the label on a box. It gives facts without queries, so you can build flexible tools without hard-coding names."
+          "body": "**Dynamic Apex** is code that picks its object, field or class while it runs, instead of having the names typed in. Like Maya's order tablet: it doesn't know the dish until the guest taps. **Schema describe** asks Salesforce about objects and fields without a query, like reading the label on a box. Example: query whichever object the user chose."
         },
         {
           "type": "tip",
@@ -1224,7 +1224,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Leo's kitchen works because every station follows the same rules. **OOP** (object-oriented programming) means building code from classes that share and reuse behaviour. **Design patterns** are proven recipes for arranging those classes. They keep a big org tidy, testable and easy to change."
+          "body": "**OOP** (object-oriented programming) means building code from classes that share and reuse behaviour. **Design patterns** are proven ways to arrange those classes. Like Leo's kitchen: every station has the same tray rails, so any cook can work at any station. Example: every trigger hands its work to one handler class, built the same way for each object."
         },
         {
           "type": "tip",
@@ -1364,7 +1364,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Things go wrong: a tray drops in Leo's kitchen, a save fails, or a record is bad. **Exceptions** are how Apex reports the problem. **Savepoints** let you undo part of your work, like an undo button for database changes. Together they keep data clean when something breaks."
+          "body": "An **exception** is how Apex says something went wrong, like a failed save or a bad record. A **savepoint** is a marker you can go back to, an undo button for database changes. Leo photographs the neat counter before a big order; if a tray drops, he resets it to match the photo. Example: roll back to the savepoint, then report the error."
         },
         {
           "type": "tip",
@@ -1518,7 +1518,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Some data is slow to fetch but read all the time, like the exchange rates Maya's three branches use. **Platform Cache** keeps a copy in fast memory, so you skip repeat queries. It is a short-term store, not a database. It helps you stay under **governor limits** (the platform's usage caps per transaction)."
+          "body": "**Platform Cache** is fast, short-term memory for data your code reads often but is slow to fetch. Like Leo's note on the fridge: he reads the number there instead of looking it up each time, and old notes get pulled off. It isn't a database, so data can vanish. It saves repeat queries and keeps you under **governor limits** (the caps per transaction)."
         },
         {
           "type": "tip",

@@ -13,7 +13,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Every loaf at Pip's Bakery passes the same stations in the same order. When you save a record, Salesforce doesn't just store it. It runs a fixed line of steps: flows, triggers, rules, then the save. This line is the **order of execution**. Knowing it tells you which automation sees which value, and why some code runs twice."
+          "body": "The **order of execution** is the fixed line of steps Salesforce runs each time a record is saved: flows, triggers, rules, then the save. Like Pip's bakery, every loaf passes the same stations in the same order. It tells you which automation sees which value, and why some code runs twice. Example: a before trigger sees the value before validation rules check it."
         },
         {
           "type": "tip",
@@ -162,7 +162,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Pip's counter can get 1 customer or 200 at once. Trigger code must work for 1 record or 200 at once. It also needs a clear order, so nothing surprises you. A **trigger framework** is a simple pattern: one small trigger per object hands all the work to a class. It keeps code tidy, testable and bulk-safe."
+          "body": "A **trigger framework** is a simple pattern: one small trigger per object hands all its work to a class. Like Pip's one order desk: every slip goes to the same place and is sorted calmly, whether 1 customer comes or 200. It keeps code tidy, testable and bulk-safe. Example: `AccountTrigger` has one line; `AccountHandler` does the work for all 200 records at once."
         },
         {
           "type": "tip",
@@ -317,7 +317,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Most trigger bugs hide in unusual saves, not normal ones. A **merge**, a workflow re-save, a roll-up or a bulk load can run your trigger in ways you didn't plan. Here are the cases the exam loves. What fires? What does `Trigger.old` hold? Which flow goes first? How do you read every failed row?"
+          "body": "**Trigger edge cases** are the unusual saves where most trigger bugs hide. A **merge**, a workflow re-save, a roll-up or a bulk load can run your trigger in ways you didn't expect. Like a busy kitchen: the normal ticket is easy; the long one and the two clipped together cause the trouble. Example: a merge deletes the losing records, so your delete trigger runs."
         },
         {
           "type": "tip",
@@ -389,7 +389,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Pip delivers some orders later, after the baking. Some work is too slow, or not allowed, during a save. A callout from a trigger is one example. **Asynchronous Apex** (code that runs a bit later, in its own transaction) moves that work out. The user doesn't wait, and the job gets its own, often higher, limits. `@future` and Queueable are the two simplest ways."
+          "body": "**Asynchronous Apex** is code that runs a bit later, in its own transaction, so the user doesn't wait. Some work is too slow, or not allowed, during a save, like a callout from a trigger. `@future` is like a note sent off untracked; Queueable is a tracked delivery you can chain. Example: a trigger enqueues a job that calls a shipping service."
         },
         {
           "type": "tip",
@@ -551,7 +551,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Sometimes a delivery goes wrong, and sometimes a Queueable crashes. It hits an **uncaught exception** or a governor limit. Its DML rolls back, and try/catch can't catch limit errors. A **Transaction Finalizer** is a class that runs after the Queueable ends, success or failure. It lets you log the problem or retry."
+          "body": "A **Transaction Finalizer** is a class that runs after a Queueable ends, whether it worked or failed. A Queueable can hit an **uncaught exception** or a governor limit; then its work rolls back, and try/catch can't catch limit errors. Like Ollie's closing checklist: whatever happened today, it gets filled in. Example: the finalizer logs the error and queues one retry."
         },
         {
           "type": "tip",
@@ -674,7 +674,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Some jobs are a whole night's baking: millions of records. No single transaction can do that: limits cap queries, rows and CPU time. **Batch Apex** splits the records into chunks and runs each chunk as its own transaction. **Schedulable Apex** starts code at a set time, like every night at 2 AM. Use Batch for big data; use a Queueable for smaller jobs."
+          "body": "**Batch Apex** splits millions of records into chunks and runs each chunk as its own transaction, because no single transaction may handle that many. **Schedulable Apex** starts code at a set time. Like Pip's night bake: one tray at a time, and one burnt tray doesn't ruin the rest. Example: every night at 2 AM, update all old orders in chunks of 200."
         },
         {
           "type": "tip",
@@ -821,7 +821,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Like Pip's ways to deliver, Salesforce has several ways to run code later, and the exam loves asking which to pick. Why it matters: the wrong tool hits a limit (too many rows, too many jobs) or can't do the job at all (no callouts, no records as input). Clues: how much data, what inputs, a set time, or many listeners."
+          "body": "Picking the async tool means matching the job to one of Salesforce's ways to run code later. Like Pip's ways to deliver: a note, a tracked bike, a van, a clock, a bell. The wrong one hits a limit or can't do the job. Clues: how much data, what inputs, a set time, or many listeners. Example: millions of rows means Batch Apex."
         },
         {
           "type": "tip",
@@ -966,7 +966,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Like Pip's shop bell, a **platform event** is a message one part of your system sends out for others to hear. The sender doesn't know who is listening. Listeners can be Apex, flows, LWC or outside systems. Why it matters: when a team adds a new reaction, they add a listener, and the sender's code doesn't change. The pieces stay loosely tied together."
+          "body": "A **platform event** is a message one part of your system sends out for others to hear. Like Pip's fresh-bread bell: she rings it without knowing who listens. Listeners can be Apex, flows, LWC or outside systems. Adding a reaction means adding a listener; the sender's code doesn't change. Example: an order ships, and billing and email both hear it."
         },
         {
           "type": "tip",
@@ -1085,7 +1085,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Like the café next door following Pip's orders, **Change Data Capture (CDC)** tells other systems when records change. Salesforce sends a change event each time a record is created, updated, deleted or undeleted. You just **select the objects** in Setup. No publishing code. Why it matters: a data warehouse or ERP can stay in sync in near real time, without asking Salesforce every hour."
+          "body": "**Change Data Capture (CDC)** tells other systems whenever records change: created, updated, deleted or undeleted. You just **select the objects** in Setup, with no publishing code. Like the café next door reading a copy of Pip's order ledger. A data warehouse or ERP stays in sync in near real time, without asking every hour. Example: a new Account reaches the ERP seconds later."
         },
         {
           "type": "tip",
@@ -1233,7 +1233,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Pip phones the mill when flour runs low. A **callout** is your Apex calling another system over the internet, like a tax or shipping service. You send a request and wait for the answer. While Apex waits, the user often waits too. That's why Salesforce limits how many calls you make and how long you wait, and why slow calls belong in async Apex."
+          "body": "A **callout** is your Apex calling another system over the internet and waiting for its answer. Like Pip phoning the flour mill: she asks and waits on the line. While Apex waits, the user often waits too, so Salesforce limits how many calls you make and how long you wait. Slow calls belong in async Apex. Example: ask a tax service for the rate."
         },
         {
           "type": "tip",
@@ -1375,7 +1375,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A callout usually sends data, not just asks for it. You turn records into a JSON body, POST it, and check the answer. Tests can't reach the real server, so each callout needs a fake reply. When one method calls two services, say a token service and then a quote service, each call needs its own fake answer."
+          "body": "A **callout payload** is the data your callout sends, usually records turned into a JSON body. Tests can't reach the real server, so each callout needs a fake reply. Like a rehearsal: each phone line goes to its own stand-in reading a script. When one method calls two services, each needs its own fake answer. Example: a token service, then a quote service."
         },
         {
           "type": "tip",
@@ -1444,7 +1444,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Like customers at Pip's street hatch, outside systems sometimes call **into** Salesforce and run your logic. An Apex class can be a web service. **Apex REST** uses URLs and JSON. **Apex SOAP** uses a WSDL contract and XML. Standard APIs already create and read records, so build your own only for custom logic, like creating an order and its lines in one transaction."
+          "body": "**Apex REST** and **Apex SOAP** turn an Apex class into a web service that outside systems call **into**. Like Pip's street hatch: customers come to the window and order. REST uses URLs and JSON; SOAP uses a **WSDL** contract and XML. Standard APIs already create and read records, so build one only for custom logic. Example: an order and its lines in one call."
         },
         {
           "type": "tip",
@@ -1607,7 +1607,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Your Apex REST class works when you try it by hand. Real clients also send headers, like a region code, and query parameters, and they expect exact status codes back. This lesson shows how to read them and how to unit test the class without any HTTP call. It also covers the standard APIs outside tools call."
+          "body": "**Apex REST in practice** means handling what real clients send: headers, query parameters and a body, and answering with the right status code. Like a mail room: the envelope, a sticky note and the letter are three separate things. You read each from `RestContext`. You also test the class without any HTTP call. Example: read a region header and return 201 Created."
         },
         {
           "type": "tip",
@@ -1704,7 +1704,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Like Pip's cake kit, **Flow** (the admins' point-and-click tool) does a lot. Sometimes Flow needs something it can't do alone, like complex math or a callout. An **invocable method** is Apex that Flow can call like any other action. Admins keep owning the process; developers write only the hard part. The exam asks when to pick Flow and when to pick code."
+          "body": "An **invocable method** is Apex that **Flow** (the admins' point-and-click tool) can call like any other action. Flow does a lot, but not complex math or a callout. Like Pip's cake kit with one custom piece that fits its slot. Admins keep owning the process; developers write only the hard part. Example: a flow sends orders to Apex for a price check."
         },
         {
           "type": "tip",
@@ -1843,7 +1843,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Plain `insert` or `update` is all-or-nothing: one bad row and every row rolls back. The `Database` class gives you more control. Save the good rows and report the bad, undo part of your work, build queries at run time. Imports rarely have perfect data. The risk: careless run-time queries can let users inject their own SOQL."
+          "body": "The **Database methods** are the careful versions of `insert` and `update`. Plain DML is all-or-nothing: one bad row and every row rolls back. With `allOrNone` set to false, good rows save and bad ones are reported. Like Juno's delivery list: tick the good crates, note the bad. Careless run-time queries risk **SOQL injection**. Example: import 500 rows and list the 3 that failed."
         },
         {
           "type": "tip",
@@ -1998,7 +1998,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "PD1 taught plain filters. PD2 adds two power tools. A **semi-join** filters one object by what exists on another: 'Accounts that have an open Case'. An **anti-join** is the reverse: 'Accounts with no open Case'. Aggregates like `SUM()` and `COUNT()` let the database do your math. Each tool has strict rules, and the exam tests them."
+          "body": "A **semi-join** filters one object by what exists on another: Accounts that have an open Case. An **anti-join** is the reverse: Accounts with no open Case. Like a doorman checking the guest list or the ban list. Aggregates like `SUM()` and `COUNT()` let the database do the math. Example: `WHERE Id IN (SELECT AccountId FROM Case WHERE IsClosed = false)`."
         },
         {
           "type": "tip",
@@ -2108,7 +2108,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A few SOQL keywords change how a query behaves. **FOR UPDATE** locks records, so two users can't overwrite each other. **TYPEOF** reads fields from a lookup that can point to different objects. Date literals, **ALL ROWS** and location functions save you code. Each one has rules the exam checks."
+          "body": "**SOQL keywords** are extra words that change how a query behaves. **FOR UPDATE** locks records so two users can't overwrite each other, like a library book with a lock tag. **TYPEOF** reads fields from a lookup that can point to different objects. Date literals, **ALL ROWS** and location functions save you code. Example: `WHERE CloseDate = THIS_QUARTER`."
         },
         {
           "type": "tip",
@@ -2211,7 +2211,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Sometimes your code learns names only while running. Think of a class name in Custom Metadata, an object an admin picked, or a field chosen on a page. **Dynamic Apex** handles this: you create classes and records from Strings and read fields by name. **SOSL** is the other search tool: it finds text across many objects at once."
+          "body": "**Dynamic Apex** builds classes and records from names your code learns only while running, like a class name in Custom Metadata or an object an admin picked. Like a vending machine: press a button, get that snack. **SOSL** is the other search tool: it finds text across many objects at once. Example: `Type.forName('ShipFast').newInstance()` creates the class named in a setting."
         },
         {
           "type": "tip",

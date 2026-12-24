@@ -13,7 +13,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A component shows data on screen. When that data changes, the screen should redraw by itself. That redraw is a **re-render**. **Reactivity** is the rule for which changes LWC notices. Get it wrong and your code runs, but the screen still shows the old value."
+          "body": "**Reactivity** is the rule for which data changes make LWC redraw the screen by itself. That redraw is a **re-render**. Like a scoreboard whose spotlight watches one hook: hang a new sign there and it lights up, but a sign scribbled in the dark goes unseen. Example: assign a new array, don't push into the old one."
         },
         {
           "type": "tip",
@@ -123,7 +123,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Most components just read or save one record. **Lightning Data Service (LDS)** does that for you, with no Apex. It also checks the user's permissions for you: **CRUD, FLS and sharing**. That means: may they use this object, see this field, and see this record? Need a custom query or many records at once? That's Apex."
+          "body": "**Lightning Data Service (LDS)** reads and saves single records for your component, with no Apex. It also checks the user's **CRUD, FLS and sharing**: may they use this object, see this field, see this record? Like one classroom whiteboard everyone reads: one update and every student sees it. Need a custom query or many records? That's Apex. Example: `getRecord` shows one Account's name."
         },
         {
           "type": "tip",
@@ -267,7 +267,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Base record forms cover simple screens. When a button must save on its own, call the **uiRecordApi** functions from JavaScript. They need no Apex, respect sharing and field-level security, and keep the shared cache fresh. Each one takes **one object** with a fixed shape. Get the shape wrong and the promise rejects."
+          "body": "**uiRecordApi** is a set of JavaScript functions that create, update and delete records with no Apex. They respect sharing and field-level security and keep the shared cache fresh. Each takes **one object** with a fixed shape, like a parcel that needs the right label: get the shape wrong and the promise rejects. Example: a Save button calls `updateRecord({ fields })`."
         },
         {
           "type": "tip",
@@ -392,7 +392,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Sometimes LDS isn't enough. You need a custom query or logic, so you call **Apex** (Salesforce's server code). There are two ways. **Wire** it, and data flows in by itself. Or call it **imperatively**: you call it yourself, like a normal function, when you need it."
+          "body": "Calling **Apex** (Salesforce's server code) from a component is for when LDS isn't enough, like a custom query. There are two ways. **Wire** it, and data arrives by itself, like the morning paper on your doorstep. Or call it **imperatively**: you call it yourself, like phoning the shop, when you need it. Example: a Search button calls Apex imperatively."
         },
         {
           "type": "tip",
@@ -513,7 +513,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A slow component usually does **too much, too soon**. It calls the server on every keystroke, loads every row at once, or builds parts nobody looks at. The fixes are simple: wait before calling, load data in pages, and create things only when the user needs them."
+          "body": "A **fast component** does only the work the user needs, when they need it. A slow one does **too much, too soon**: it calls the server on every keystroke, loads every row, builds parts nobody sees. Like a good waiter who waits until you've chosen. **Debouncing** waits before calling; paging loads in parts. Example: search 300 ms after the last keystroke."
         },
         {
           "type": "tip",
@@ -619,7 +619,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A component has a life. It's built, put on the page, drawn, and later removed. **Lifecycle hooks** are methods LWC calls at each step. You use them to set things up and clean up after. Good error handling means users see a clear message, not a crash."
+          "body": "**Lifecycle hooks** are methods LWC calls at each step of a component's life: built, put on the page, drawn, removed. Like a hotel stay: the room is built, the guest checks in, housekeeping comes, the guest leaves. You use them to set things up and clean up after. Good error handling shows a clear message, not a crash. Example: `connectedCallback` loads data."
         },
         {
           "type": "tip",
@@ -763,7 +763,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Components often need to share news. A parent tells a child what to show. A child tells its parent what was clicked. Two strangers on the same page need to stay in sync. Each case has its own **channel**, and picking the right one is a favorite exam question."
+          "body": "Component **communication** is how components share news, and each case has its own **channel**. A parent passes a child data through `@api`, like a note lowered down. A child tells its parent with a `CustomEvent`, like a shout up the stairs. Strangers on one page use **Lightning Message Service**, a shared mailbox. Example: a list tells a map which row was clicked."
         },
         {
           "type": "tip",
@@ -902,7 +902,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Usually a component just shows data, and LWC does the rest. But sometimes it must do three things itself. Reach one of its own elements, like a chart to draw on. React the moment a parent hands it a new value. Hear events its children send. LWC has one exact tool for each, and each works only at the right moment."
+          "body": "A component's **inner tools** let it act for itself: `lwc:ref` reaches one of its own elements, a setter reacts the moment a parent hands it a new value, and listeners hear events from its children. Like name tags at a party: you find the right guest by name. Each works only at the right moment. Example: `this.refs.chart` gives the canvas to draw on."
         },
         {
           "type": "tip",
@@ -991,7 +991,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Building a component is half the job. Next you decide **where it can appear**: record pages, flows, quick actions, phones, Experience Cloud sites. A small config file, `js-meta.xml`, lists those places. Admins then drag the component onto pages in **Lightning App Builder**, the drag-and-drop page editor."
+          "body": "**Surfacing** a component means deciding where it can appear: record pages, flows, quick actions, phones, Experience Cloud sites. A small config file, `js-meta.xml`, lists those places, like the label on a plug says which sockets it fits. Admins then drag it onto pages in **Lightning App Builder**, the drag-and-drop page editor. Example: `isExposed` true plus a `lightning__RecordPage` target."
         },
         {
           "type": "tip",
@@ -1124,7 +1124,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A component may show on a phone, a tablet or a wide desktop. **Responsive** markup changes its layout to fit. Use `lightning-layout` in LWC or Aura, or SLDS grid classes anywhere, Visualforce too. When a device needs a different component, check the form factor. Ask and warn with Lightning's own dialogs, never the browser's."
+          "body": "**Responsive** markup changes its layout to fit a phone, a tablet or a wide desktop. Like a 12-slot shelf: the same books stand one per row on a tall shelf and two per row on a wide one. Use `lightning-layout`, or SLDS grid classes anywhere, Visualforce too. Ask and warn with Lightning's own dialogs, never the browser's. Example: `LightningConfirm` before deleting."
         },
         {
           "type": "tip",
@@ -1353,7 +1353,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Many orgs still run older **Aura** components, so the exam asks how they fit in. An Aura component must say where it may appear, like a record page, and what it needs, like the record's Id. It says so with **interfaces**. This lesson also covers a few Aura helpers and how both Aura and LWC open a page by URL."
+          "body": "Aura **interfaces** are labels an **Aura** component wears to say where it may appear, like a record page, and what it needs, like the record's Id. Like badges on a jacket: the door with a house badge lets in only jackets wearing it. Example: `force:hasRecordId` gives it the record's Id."
         },
         {
           "type": "tip",
@@ -1585,7 +1585,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Reloading the whole page on every click is slow. **AJAX** lets a Visualforce page talk to the server and redraw just one part. That's a **partial page refresh**. Visualforce gives you ready-made tags for it, plus **JavaScript remoting** for fast, direct calls."
+          "body": "**AJAX** lets a Visualforce page talk to the server and redraw just one part. That's a **partial page refresh**. Like setting one new tile into a mosaic instead of rebuilding the wall. Visualforce gives you ready-made tags for it, plus **JavaScript remoting** for fast, direct calls. Example: picking a country redraws only the city list, using `rerender`."
         },
         {
           "type": "tip",
@@ -1711,7 +1711,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A few Visualforce jobs break the usual rules. A wizard keeps its data across pages only if you don't redirect. A file upload needs a full page post, not a partial refresh. Visualforce joins Lightning Message Service with its own syntax. And static resources have size limits, naming rules and a cache setting."
+          "body": "**Visualforce special cases** are the few jobs that break the usual rules. A wizard keeps its data across pages only if you don't redirect. A file upload needs a full page post, like handing a form across a bank counter. Visualforce joins Lightning Message Service with its own syntax, and static resources have size and cache rules. Example: `setRedirect(false)` keeps the wizard's data."
         },
         {
           "type": "tip",
@@ -1808,7 +1808,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "A page that shows user input can be tricked into running a stranger's code. That's **XSS** (cross-site scripting). Two more risks: a link that makes you do something you didn't mean to (**CSRF**), and Apex showing data the user shouldn't see. This lesson blocks all three."
+          "body": "**XSS** (cross-site scripting) is a page that shows user input being tricked into running a stranger's code. **Escaping** stops it by showing the input as plain text, like a note behind glass: you can read it but not press anything. Two more risks: **CSRF**, a link that makes you act without meaning to, and Apex showing data the user shouldn't see. Example: `JSENCODE`."
         },
         {
           "type": "tip",
@@ -1940,7 +1940,7 @@
         {
           "type": "text",
           "title": "In plain words",
-          "body": "Escaping stops scripts, but three more holes matter. **SOQL injection**: user text changes your query. **Missing class access**: users can't run the Apex behind a component. **Open redirect**: your page sends users to any site a URL parameter names. Each one has a standard fix."
+          "body": "**Security beyond XSS** covers three more holes. **SOQL injection**: user text changes your query. **Missing class access**: users can't run the Apex behind a component. **Open redirect**: your page sends users to any site a URL parameter names. Like a sealed envelope: strangers can't scribble on the instructions. Example: a **bind variable** keeps user text out of the query."
         },
         {
           "type": "tip",
