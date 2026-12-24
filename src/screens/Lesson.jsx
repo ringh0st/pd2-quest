@@ -185,7 +185,7 @@ export function Lesson({ id, startCard }) {
         <h1 className="small muted center" style={{ fontSize: 'var(--fs-small)' }}>Questions first · {checks.length} questions</h1>
         <p className="small center pre-note"><Icon name="bolt" /> Guess first. It doesn't count against you: after the cards you get another go at any you miss.</p>
         <PracticeRunner
-          questions={checks} requeue={false} initial={resumeRunner}
+          questions={checks} requeue={false} source="w" initial={resumeRunner}
           onProgress={(runner) => saveRun(lesson.id, { phase: 'check', runner, pre: true })}
           onExit={(to) => go(to ?? `/world/${sec.id}`)}
           onDone={afterWarmUp}
@@ -212,7 +212,7 @@ export function Lesson({ id, startCard }) {
       <main className="screen focus" id="main">
         <h1 className="small muted center" style={{ fontSize: 'var(--fs-small)' }}>{preResult ? `Try again · the ${checks.length === 1 ? 'one' : checks.length} you missed` : `Quick check · ${checks.length} questions`}</h1>
         <PracticeRunner
-          questions={checks} requeue={false} initial={resumeRunner}
+          questions={checks} requeue={false} source="c" initial={resumeRunner}
           onProgress={(runner) => saveRun(lesson.id, { phase: 'check', runner, preResult })}
           onExit={(to) => go(to ?? `/world/${sec.id}`)} onDone={(post) => finish(withWarmUp(post))}
         />

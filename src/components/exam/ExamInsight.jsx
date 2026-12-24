@@ -36,8 +36,9 @@ export function ExamInsight({ rows, score }) {
       {slipping.length > 0 && (
         <div className="ei-group slipping">
           <p className="ei-row"><Icon name="warn" /><strong>{slipping.length} learned, then missed</strong></p>
-          <p className="small muted">You did these lessons, but the idea didn’t hold. This is your real gap. Go back to:</p>
-          <LessonLinks ids={r.revisit} href={(id) => `#/lesson/${id}`} verb="revisit" />
+          <p className="small muted">You did these lessons, but the idea didn’t hold. This is your real gap. Fix each with a few questions:</p>
+          <LessonLinks ids={r.revisit} href={(id) => `#/sprint?lesson=${id}&n=5`} verb="5 questions" />
+          <a className="small" href="#/knowledge/work">Everything that needs work <Icon name="chevron" size="0.9em" /></a>
         </div>
       )}
       {knew.length > 0 && (

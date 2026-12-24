@@ -43,7 +43,7 @@ function hintFor(q) {
  * `initial` resumes a saved run ({ queue, idx, stats, heartsLeft, combo, requeued });
  * `onProgress(snapshot)` is called after every answer with the state to resume from.
  */
-export function PracticeRunner({ questions, onDone, onExit, topRight, requeue = true, hearts = null, helpers = false, header, onAnswer, shouldStop, initial = null, onProgress }) {
+export function PracticeRunner({ questions, onDone, onExit, topRight, requeue = true, hearts = null, helpers = false, header, onAnswer, shouldStop, initial = null, onProgress, source = 'p' }) {
   const [queue, setQueue] = useState(() => initial?.queue ?? questions.map((q) => q.id));
   // Options are reshuffled each session so learners remember the idea, not the letter.
   const byId = useMemo(() => Object.fromEntries(questions.map((q) => [q.id, q.options ? shuffleOptions(q) : q])), [questions]);
@@ -116,7 +116,7 @@ export function PracticeRunner({ questions, onDone, onExit, topRight, requeue = 
     const firstTime = right && !(getState().items[q.id]?.right > 0);
     const nextCombo = right ? combo + 1 : 0;
     const xp = answerXp(right, nextCombo, firstTime);
-    answerQuestion(q.id, right, nextCombo, Date.now(), { helped: hidden.length > 0 || !!hint, confidence: conf });
+    answerQuestion(q.id, right, nextCombo, Date.now(), { helped: hidden.length > 0 || !!hint, confidence: conf, source });
     earn(xp);
 
     const s = stats.current;

@@ -48,6 +48,7 @@ export function initialState() {
     dailyGoal: 50,
     today: { day: dayKey(), xp: 0, answered: 0, goalHit: false },
     history: {},          // day -> xp
+    answerLog: [],        // [questionId, right 1|0, source m|p|c|w, at, guess 1|0], newest last (engine/strength.js)
     exams: [],            // { at, score, total, bySection, timed, mode, label, seconds, qs: [[questionId, 1|0|-1, studied 1|0]] }
     bestCombo: 0,
     examDate: '',
@@ -262,7 +263,9 @@ export function bumpDay(patch) {
  * Record an answer. `confidence` ('sure' | 'guess' | null): a right guess counts as practice but isn't
  * promoted (it comes back tomorrow); calibration counts how often "sure" answers are right.
  */
-export function answerQuestion(id, correct, combo, now = Date.now(), { helped = false, confidence = null } = {}) {
+const ANSWER_LOG_MAX = 4000;
+
+export function answerQuestion(id, correct, combo, now = Date.now(), { helped = false, confidence = null, source = 'p' } = {}) {
   setState((prev) => {
     const s = bump(prev, { answered: 1, right: correct ? 1 : 0, bestCombo: combo });
     const r = rollDay(s, now);
@@ -271,6 +274,8 @@ export function answerQuestion(id, correct, combo, now = Date.now(), { helped = 
     return {
       ...s,
       calibration: cal,
+      // Mock answers are kept with each exam; a hinted answer proves nothing, so neither goes in the log.
+      answerLog: source === 'm' || helped ? s.answerLog ?? [] : [...(s.answerLog ?? []), [id, correct ? 1 : 0, source, now, confidence === 'guess' ? 1 : 0]].slice(-ANSWER_LOG_MAX),
       items: { ...s.items, [id]: review(s.items[id] || newItem(), correct ? 'good' : 'again', now, { noPromote: helped || confidence === 'guess' }) },
       today: { ...r.today, answered: r.today.answered + 1 },
       bestCombo: Math.max(s.bestCombo, combo),

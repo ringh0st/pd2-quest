@@ -235,7 +235,7 @@ function ExamRun({ run, onSubmit, onLeave, onDiscard }) {
       const chosen = answers[q.id] || [];
       const ok = isCorrect(q, chosen);
       // Blanks are not evidence of knowing or not knowing, so they don't touch the review schedule.
-      if (chosen.length) answerQuestion(q.id, ok, 0);
+      if (chosen.length) answerQuestion(q.id, ok, 0, Date.now(), { source: 'm' });
       if (ok) right++;
       per[q.section] = per[q.section] || { right: 0, total: 0 };
       per[q.section].total++;

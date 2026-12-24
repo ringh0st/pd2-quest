@@ -1,8 +1,9 @@
 // Sprint: rounds of N interleaved questions inside a gentle, pausable focus timer.
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { sectionById, studiedSections } from '../data/index.js';
-import { buildSprint, timerMinutes } from '../engine/session.js';
+import { sectionById, studiedSections, lessonById, allQuestions } from '../data/index.js';
+import { freshFirst } from '../engine/freshness.js';
+import { buildSprint, timerMinutes, shuffle } from '../engine/session.js';
 import { earn, getState, pushEvent } from '../state/store.js';
 import { XP } from '../engine/xp.js';
 import { PracticeRunner } from '../components/PracticeRunner.jsx';
@@ -22,6 +23,11 @@ function makeRound(query) {
   const s = getState();
   const sections = studiedSections(s.lessons); // a language track only asks about lessons you've done
   const size = query.n ? Math.min(10, Math.max(1, Number(query.n) || s.settings.sprintSize)) : s.settings.sprintSize;
+  if (query.lesson) {
+    // "Fix it with 5 questions" from the knowledge map: that lesson's questions, ones not seen lately first
+    const list = allQuestions.filter((q) => q.lesson === query.lesson);
+    return freshFirst(shuffle(list), s.items).slice(0, size);
+  }
   if (query.mode === 'review') {
     const due = sections.flatMap((x) => x.questions).filter((q) => isDue(s.items[q.id]));
     if (due.length) return buildSprint(sections, s.items, { count: size });
@@ -42,6 +48,7 @@ export function Sprint({ query }) {
   const { showToast, celebrate } = useFeedback();
   const reduced = useReducedMotion();
   const sec = query.section ? sectionById[query.section] : null;
+  const les = query.lesson ? lessonById[query.lesson] : null;
   useHoldCelebrations(!!result); // read the round result first; rewards show once you move on
 
   useEffect(() => {
@@ -126,6 +133,7 @@ export function Sprint({ query }) {
   return (
     <main className="screen focus" id="main">
       <h1 className="sr-only">Practice sprint, round {round.n}</h1>
+      {les && <p className="small muted center" style={{ fontWeight: 700 }}>Practice · {les.title}</p>}
       {(sec || query.hard) && <p className="small muted center" style={{ fontWeight: 700 }}>
           {query.hard && <><Icon name="flame" className="ic-flame" /> Exam-hard </>}
           {sec && <><Icon name={sec.icon} className="ic-sec" style={{ '--sec-accent': sec.accent }} /> {sec.short} </>}
