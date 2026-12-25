@@ -22,6 +22,7 @@ import { StyleOffer } from '../components/style/StyleOffer.jsx';
 import { StudyPlanCard } from '../components/plan/StudyPlanCard.jsx';
 import { HomeShortcuts } from '../components/home/HomeShortcuts.jsx';
 import { ProgressSheet } from '../components/game/ProgressSheet.jsx';
+import { NeedsWorkLine } from '../components/knowledge/NeedsWorkLine.jsx';
 import { Icon } from '../components/icons/Icon.jsx';
 import { BossArt } from '../components/art/BossArt.jsx';
 import { WorldEmblem } from '../components/art/WorldEmblem.jsx';
@@ -144,6 +145,8 @@ export function Home() {
           <span style={{ fontSize: 'var(--fs-small)', fontWeight: 400 }}>{primary.sub}</span>
         </span>
       </motion.button>
+
+      <motion.div {...enter(2)}><NeedsWorkLine /></motion.div>
 
       <motion.div {...enter(2)}><StudyPlanCard /></motion.div>
 
