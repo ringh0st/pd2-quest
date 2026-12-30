@@ -88,7 +88,7 @@ export function KnowledgeMap({ world, lesson }) {
   }
 
   return (
-    <main className="screen stack km" id="main">
+    <main className={`screen stack km${world === 'all' ? ' km-wide' : ''}`} id="main">
       <div className="spread">
         <a className="icon-btn" href={back} aria-label="Back" onClick={() => sfx.tap()}><Icon name="back" /></a>
         <h1 className="grow" tabIndex={-1}>{title}</h1>
