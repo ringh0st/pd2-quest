@@ -23,6 +23,8 @@ function RadialText({ c, r, a, children, size, className, middle }) {
 }
 
 const MAX_ZOOM = 2.5;
+/** Where the map starts in the box: it sits in the middle while it is smaller than the box. */
+const offset = (el, z, size = el.firstElementChild?.viewBox?.baseVal?.width ?? 0) => [Math.max(0, (el.clientWidth - size * z) / 2), Math.max(0, (el.clientHeight - size * z) / 2)];
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export function MapPoster({ sections, progress, isDone, examName }) {
@@ -39,11 +41,20 @@ export function MapPoster({ sections, progress, isDone, examName }) {
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
+    // The box fills the screen down to the bottom bar (or the window's bottom on a laptop), then fits the map in it
+    const fill = () => {
+      const nav = document.querySelector('.bottom-nav');
+      const r = nav?.getBoundingClientRect();
+      const navH = r && r.height && r.top > window.innerHeight * 0.6 ? window.innerHeight - r.top : 0; // only a bar along the bottom (a laptop's is a sidebar)
+      const h = Math.max(320, Math.round(window.innerHeight - el.getBoundingClientRect().top - window.scrollY - navH - 16));
+      if (Math.abs(el.clientHeight - h) > 2) el.style.height = `${h}px`;
+    };
     const fit = () => setMinZoom(Math.min(1, Math.min(el.clientWidth, el.clientHeight) / size));
-    fit();
+    fill(); fit();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
     ro?.observe(el);
-    return () => ro?.disconnect();
+    window.addEventListener('resize', fill);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', fill); };
   }, [size]);
 
   // Open on the whole map, centred; zoom in from there
@@ -62,7 +73,8 @@ export function MapPoster({ sections, progress, isDone, examName }) {
     if (!el) return;
     const z = clamp(next, minZoom, MAX_ZOOM);
     const x = px ?? el.clientWidth / 2, y = py ?? el.clientHeight / 2;
-    focus.current = { fx: (el.scrollLeft + x) / zoomRef.current, fy: (el.scrollTop + y) / zoomRef.current, px: x, py: y };
+    const [ox, oy] = offset(el, zoomRef.current);
+    focus.current = { fx: (el.scrollLeft + x - ox) / zoomRef.current, fy: (el.scrollTop + y - oy) / zoomRef.current, px: x, py: y };
     zoomRef.current = z;
     setZoom(z);
   }, [minZoom]);
@@ -70,8 +82,9 @@ export function MapPoster({ sections, progress, isDone, examName }) {
   useLayoutEffect(() => {
     const el = box.current, f = focus.current;
     if (!el || !f) return;
-    el.scrollLeft = f.fx * zoom - f.px;
-    el.scrollTop = f.fy * zoom - f.py;
+    const [ox, oy] = offset(el, zoom);
+    el.scrollLeft = f.fx * zoom + ox - f.px;
+    el.scrollTop = f.fy * zoom + oy - f.py;
     focus.current = null;
   }, [zoom]);
 
